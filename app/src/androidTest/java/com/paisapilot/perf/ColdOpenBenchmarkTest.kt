@@ -38,6 +38,7 @@ class ColdOpenBenchmarkTest {
         db.openHelper.writableDatabase.query("PRAGMA foreign_keys").use { it.moveToFirst() }
         val elapsedMs = (System.nanoTime() / 1_000_000L) - startMs
         db.close()
+        android.util.Log.i("ColdOpenBenchmark", "COLD_OPEN_MS=$elapsedMs")
 
         EncryptedBackupManager.deleteDatabaseFiles(context, dbName)
         km.deleteKeyAndBlob()

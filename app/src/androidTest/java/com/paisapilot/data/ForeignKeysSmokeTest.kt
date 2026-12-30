@@ -27,6 +27,16 @@ class ForeignKeysSmokeTest {
                 assertEquals(true, it.moveToFirst())
                 assertEquals(1, it.getInt(0))
             }
+            // Prove the database file on disk is genuinely encrypted (not plaintext SQLite header)
+            val dbFile = context.getDatabasePath(dbName)
+            val header = dbFile.inputStream().use { stream ->
+                ByteArray(16).also { buf -> stream.read(buf) }
+            }
+            val plaintextSqliteMagic = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
+            org.junit.Assert.assertFalse(
+                "Database file header must be encrypted, not plaintext SQLite",
+                header.contentEquals(plaintextSqliteMagic),
+            )
         } finally {
             db.close()
             context.deleteDatabase(dbName)

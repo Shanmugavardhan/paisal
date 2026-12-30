@@ -80,9 +80,33 @@ abstract class PaisaPilotDatabase : RoomDatabase() {
             }
         }
 
+        private val HEX_CHARS = "0123456789abcdef".toByteArray(Charsets.US_ASCII)
+
         /**
-         * Opens the encrypted database using a mutable [passphrase] byte array and
-         * zeroes the caller's array immediately after handing it to SQLCipher.
+         * Encodes a 32-byte `SecureRandom` key into SQLCipher's official 67-byte ASCII
+         * raw-key format: `x'<64 lowercase hex chars>'`.
+         *
+         * Skips redundant PBKDF2 stretching for a full-entropy 256-bit random key while
+         * preserving full AES-256-CBC + HMAC-SHA512 page encryption.
+         */
+        internal fun encodeRawSqlCipherKey(rawKey32: ByteArray): ByteArray {
+            require(rawKey32.size == 32) { "Expected 32-byte SQLCipher key (got ${rawKey32.size})" }
+            val out = ByteArray(67)
+            out[0] = 'x'.code.toByte()
+            out[1] = '\''.code.toByte()
+            for (i in 0 until 32) {
+                val v = rawKey32[i].toInt() and 0xFF
+                out[2 + i * 2] = HEX_CHARS[v ushr 4]
+                out[3 + i * 2] = HEX_CHARS[v and 0x0F]
+            }
+            out[66] = '\''.code.toByte()
+            return out
+        }
+
+        /**
+         * Opens the encrypted database using a mutable 32-byte [passphrase] encoded as a
+         * SQLCipher raw key (`x'<64-hex>'`). Zeroizes both the caller's 32-byte array and
+         * the intermediate 67-byte ASCII buffer immediately after handing it to SQLCipher.
          */
         fun buildEncrypted(
             context: Context,
@@ -90,8 +114,13 @@ abstract class PaisaPilotDatabase : RoomDatabase() {
             name: String = DATABASE_NAME,
         ): PaisaPilotDatabase {
             System.loadLibrary("sqlcipher")
-            val factory = SupportOpenHelperFactory(passphrase.copyOf())
-            passphrase.fill(0)
+            val rawKeyAscii = encodeRawSqlCipherKey(passphrase)
+            val factory = try {
+                SupportOpenHelperFactory(rawKeyAscii.copyOf())
+            } finally {
+                passphrase.fill(0)
+                rawKeyAscii.fill(0)
+            }
             return Room.databaseBuilder(context, PaisaPilotDatabase::class.java, name)
                 .openHelperFactory(factory)
                 .addCallback(integrityCallback())
