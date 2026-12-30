@@ -82,6 +82,7 @@ The Phase 1–3 starter ZIPs declare bleeding-edge versions (`AGP 9.4.0`, `Gradl
   - Wrap it with an **Android Keystore AES-256-GCM master key** (`setUserAuthenticationRequired(false)` with **TEE fallback**—do **not** require StrongBox unconditionally).
   - Store the wrapped binary blob in **`context.noBackupFilesDir`** (do **not** pull in deprecated `androidx.security:security-crypto` / `EncryptedSharedPreferences`).
   - Pass the unwrapped key to SQLCipher as a **mutable `ByteArray`** and **zeroize it (`fill(0)`) immediately** after initializing the factory (never hold immutable `String` passphrases in heap).
+  - **Raw 256-Bit Key Format (`v1.0.0`):** Because the local DB key is already a full-entropy 32-byte `SecureRandom` key (wrapped by Android Keystore AES-256-GCM), `PaisaPilotDatabase.buildEncrypted` passes it in SQLCipher's official raw-key format (`x'<64-hex>'`, zeroizing both the 32-byte and 67-byte ASCII arrays in `finally`), keeping full AES-256-CBC + HMAC-SHA512 encryption while skipping redundant PBKDF2 stretching (`19 ms` / `29 ms` cold open on `SM-S731B`). Portable passphrase backups **retain `PBKDF2-HMAC-SHA256` (`600,000` iterations)**.
 - **Keystore Corruption / Recovery:** Catch **`AEADBadTagException`**, **`UnrecoverableKeyException`**, **`GeneralSecurityException`**, and **`KeyPermanentlyInvalidatedException`**. **Never silently wipe the DB**—present a recovery screen offering restore from encrypted backup or explicit user-confirmed **"Wipe & Start Fresh"**.
 
 ### 6. Backup Hardening & Portable Encrypted Export/Restore
