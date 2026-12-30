@@ -1,78 +1,81 @@
-# Appendices
+# Appendices (Core R&D v2.0)
+
+**Document ID:** `08-APPENDICES`  
+**Aligned With:** Frozen `09-FINANCIAL-DOMAIN-MODEL.md` (v4.1), `11-LOGICAL-DATA-MODEL.md` (14 tables, 13 Txs), `10-SYSTEM-ARCHITECTURE.md` (16 use cases, `ADR-001`–`010`), `12-ANDROID-PLATFORM-AND-SECURITY.md` (SQLCipher, Argon2id/AAD, `T-1`–`T-10`).
 
 ---
 
-## Appendix A: Glossary, Abbreviations & Units
+## Appendix A: Core v2.0 Glossary & Units
 
-| Term | Definition |
+| Term | Exact Core v2.0 Definition |
 | :--- | :--- |
-| **Paise** | Smallest INR currency unit; `100 paise = ₹1.00`. Stored as signed 64-bit `Long`. |
-| **Bps (Basis Points)** | `1 bps = 0.01%`; e.g., `1050 bps = 10.50%` annual interest (`annualInterestRateBps`). |
-| **Epoch Day** | Number of days since `1970-01-01` (`LocalDate.toEpochDay()`). Timezone-independent. |
-| **Epoch Millis** | Milliseconds since `1970-01-01T00:00:00Z`. Used for `bank_transactions.occurredAtEpochMillis`. |
-| **`asOfEpochDay`** | The anchor date on which `FinancialProfile.openingBalancePaise` is considered accurate. |
-| **DTI (Debt-to-Income)** | Recorded active monthly debt installments divided by recorded monthly equivalent income (%). Not a credit score. |
-| **Anchor-Day Clamping** | Keeping a recurring item's original day-of-month (e.g., 31st) and clamping only for shorter months (Feb 28/29, Apr 30). |
-| **KSP** | Kotlin Symbol Processing (used by Room compiler to generate DAO/database implementations and schema JSONs). |
-| **UDF** | Unidirectional Data Flow (State flows down from ViewModel; events flow up from Composables). |
-| **ADR** | Architecture Decision Record. |
+| **Paise** | Smallest INR currency unit (`100 paise = ₹1.00`), stored as signed 64-bit integer `Long`. |
+| **Bps (Basis Points)** | `1 bps = 0.01%` (e.g., `1050 bps = 10.50%` annual rate on informational `Liability.annualInterestRateBps`). |
+| **`openingBalanceCutoffAt`** | Exact UTC `Instant` exclusive lower bound for `Account.calculatedBalance` (`occurredAt > openingBalanceCutoffAt`). |
+| **`financialZoneId`** | Persisted IANA timezone on `UserProfile` (e.g., `"Asia/Kolkata"`) — sole authority for `today`, overdue checks, and date-only inputs. |
+| **`occurredAt`** | Authoritative UTC `Instant` when a financial event occurred (used for balances, historical drift, and EMI liability active check). |
+| **`contractualSequence`** | Plan-wide monotonically increasing `0, 1, 2, ...` sequence for `LIABILITY` occurrences (never reused even if `CANCELLED`). |
+| **`recurrenceIndex`** | Schedule-local `k >= 0` used inside the recurrence formula against a `ScheduleVersionSnapshot`'s `anchorDate`. |
+| **`ScheduleVersionSnapshot`** | Strictly immutable configuration of a plan version (no mutable `effectiveEndDate`; end boundary derived). |
+| **`effectiveAmount(t)`** | `t.amountPaise - sum(POSTED REVERSAL(t).amountPaise)` — governs remaining reconciliation allocation capacity. |
+| **`effectiveGroupAmount(g)`** | `g.amountPaise - sum(distinct correctionGroupIds reversing g)` — each paired correction group counted **once**. |
+| **`sms-fb:`** | Prefix for canonical fallback SMS ID: `"sms-fb:" + SHA-256(UTF-8(canonicalSender + "\n" + utcEpochMillis + "\n" + canonicalBody))`. |
+| **AAD** | Additional Authenticated Data bound into AES-256-GCM backup envelope header (`formatVersion`, `schemaVersion`, `kdf`, `kdfParams`, `salt`, `iv`). |
+| **UDF** | Unidirectional Data Flow (`StateFlow` down from `ViewModel`, intents/events up from Compose). |
 
 ---
 
-## Appendix B: Indian Bank SMS Test Corpus & Expected Parse Matrix
+## Appendix B: Indian Bank SMS Corpus & v2.0 Test Matrix
 
-Use these cases to expand `BankSmsParserTest.kt` into a regression suite before releasing Phase 2/3.
-
-| # | Sample SMS Body | Expected Result | Direction | Amount (Paise) | Rail | Category | Notes |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| 1 | `Your A/c XX1234 is debited by Rs. 450.00 at SWIGGY via UPI` | Parsed | `DEBIT` | `45_000` | `UPI` | `FOOD` | Existing baseline test |
-| 2 | `INR 1,250.50 spent on Card ending 9876 at ZOMATO on 28-12-26` | Parsed | `DEBIT` | `125_050` | `null` | `FOOD` | Comma + decimal + card hint |
-| 3 | `Rs 25000.00 credited to A/c *4321 by NEFT` | Parsed | `CREDIT` | `2_500_000` | `NEFT` | `INCOME` | Salary/NEFT credit |
-| 4 | `₹999 debited from A/c XX0012 towards AIRTEL broadband` | Parsed | `DEBIT` | `99_900` | `null` | `UTILITIES` | Rupee symbol `₹` without decimals |
-| 5 | `Rs. 2,000.00 withdrawn from ATM A/c XX5678` | Parsed | `DEBIT` | `200_000` | `ATM` | `CASH_WITHDRAWAL` | ATM withdrawal |
-| 6 | `Rs. 15,000.00 paid to LANDLORD towards house rent via IMPS` | Parsed | `DEBIT` | `1_500_000` | `IMPS` | `RENT` | Legitimate rent match |
-| 7 | `Rs. 800.00 debited for different services at STORE` | Parsed | `DEBIT` | `80_000` | `null` | `OTHER` *(not `RENT`!)* | Tests **`DEF-006`** word boundary |
-| 8 | `Rs. 300.00 refunded to your A/c XX1234 from AMAZON` | Parsed | `CREDIT` | `30_000` | `null` | `REFUND` / `INCOME` | Tests **`DEF-008`** decision |
-| 9 | `Your OTP is 123456. Do not share it.` | **Null** | — | — | — | — | Existing OTP rejection test |
-| 10 | `Rs. 100.00 available balance in A/c XX1234` | **Null** | — | — | — | — | Existing ambiguous balance test |
-| 11 | `Get instant loan offer of Rs. 5,00,000! Zero processing fee.` | **Null** | — | — | — | — | Promotional rejection |
-| 12 | `Rs. 500 debited and Rs. 500 credited back as reversal` | **Null** | — | — | — | — | Both debit & credit words → reject |
-| 13 | `INR 0.00 debited from A/c XX1234` | **Null** | — | — | — | — | Zero amount rejected |
-| 14 | `Avl Bal Rs. 10,000.00. Rs. 450.00 debited at BIGBASKET via UPI` | Parsed (target fix) | `DEBIT` | `45_000` | `UPI` | `GROCERIES` | Balance-first alert edge case |
-
----
-
-## Appendix C: Architecture Decision Records (ADRs)
-
-| ADR ID | Decision | Rationale | Status |
-| :--- | :--- | :--- | :---: |
-| **`ADR-001`** | Store all currency as integer paise (`Long`) | Eliminates floating-point rounding drift in financial sums and forecasts | Accepted |
-| **`ADR-002`** | Pure-Kotlin `domain/` and `BankSmsParser` | Fast, deterministic JVM testing with zero Android/emulator dependency | Accepted |
-| **`ADR-003`** | Never store raw SMS message bodies | Minimizes privacy/security blast radius; only structured metadata persisted | Accepted |
-| **`ADR-004`** | Split `manual` and `directInbox` product flavors | Keeps default build compliant with Google Play `READ_SMS` policy | Accepted |
-| **`ADR-005`** | Deterministic Kotlin math; no LLM arithmetic | Prevents hallucinated balances, debt ratios, or affordability answers | Accepted |
-| **`ADR-006`** | Separate `emergencyFundCurrentPaise` from `openingBalancePaise` | Prevents double-counting or confusing spendable cash with protected reserves | Accepted |
-| **`ADR-007`** | `android:allowBackup="false"` and zero `INTERNET` permission | Prevents unencrypted financial DB exfiltration in Phases 1–3 | Accepted |
-| **`ADR-008`** | Adopt `ViewModel` + `FinancialRepository` + injected `Clock` before CRUD | Eliminates Compose recomputation bugs (`DEF-003`) and flaky date tests | Accepted (Build Step 2) |
+| # | Sample Input / Case | Expected Outcome | Type / Direction | Amount (Paise) | Notes |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| 1 | `Your A/c XX1234 is debited by Rs. 450.00 at SWIGGY via UPI` | Parsed | `EXPENSE` / `OUTFLOW` | `45_000` | Rail `UPI`, category `FOOD` |
+| 2 | `INR 1,250.50 spent on Card ending 9876 at ZOMATO on 28-12-26` | Parsed | `EXPENSE` / `OUTFLOW` | `125_050` | Comma + decimal + card hint |
+| 3 | `Rs 25000.00 credited to A/c *4321 by NEFT` | Parsed | `INCOME` / `INFLOW` | `2_500_000` | Rail `NEFT` |
+| 4 | `₹999 debited from A/c XX0012 towards AIRTEL broadband` | Parsed | `EXPENSE` / `OUTFLOW` | `99_900` | `₹` without decimals, `UTILITIES` |
+| 5 | `Rs. 2,000.00 withdrawn from ATM A/c XX5678` | Parsed | `EXPENSE` / `OUTFLOW` | `200_000` | Rail `ATM`, `CASH_WITHDRAWAL` |
+| 6 | `Rs. 15,000.00 paid to LANDLORD towards house rent via IMPS` | Parsed | `EXPENSE` / `OUTFLOW` | `1_500_000` | Word-boundary `\brent\b` match |
+| 7 | `Rs. 800.00 debited for different services at STORE` | Parsed | `EXPENSE` / `OUTFLOW` | `80_000` | Category `OTHER` *(not `RENT`! — `DEF-006`)* |
+| 8 | `Rs. 300.00 refunded to your A/c XX1234 from AMAZON` | Parsed | **`REFUND` / `INFLOW`** | `30_000` | **Reduces Spending**, never inflates Income (`DEF-008`) |
+| 9 | `Your OTP is 123456. Do not share it.` | **Null** | — | — | OTP rejected |
+| 10 | `Rs. 100.00 available balance in A/c XX1234` | **Null** | — | — | Ambiguous balance-only rejected |
+| 11 | `Get instant loan offer of Rs. 5,00,000! Zero processing fee.` | **Null** | — | — | Promo rejected |
+| 12 | `Rs. 500.00 reversed to A/c XX1234` | Parsed (review) | **`REVERSAL` candidate / `INFLOW`** | `50_000` | User links `originalTransactionId` (never silently auto-linked as Income) |
+| 13 | `INR 0.00 debited from A/c XX1234` | **Null** | — | — | Zero amount rejected |
+| 14 | Body length `> 2,000` chars (adversarial ReDoS payload) | **Null** | — | — | Rejected **before** regex evaluation (`T-5`) |
+| 15 | Sender = personal 10-digit mobile (`+919876543210`) | Flagged low confidence | — | — | Sender-ID header heuristic (`T-5`, `DEF-009`) |
+| 16 | Same SMS with CRLF vs LF, NFC vs NFD, extra spaces, `+91 98765` vs `9198765` | Identical `sms-fb:` hash | — | — | Canonical fallback identity test (`DEF-DOM-167`) |
 
 ---
 
-## Appendix D: Post-R&D Implementation Roadmap (Vertical Slices to v0.3.0)
+## Appendix C: Architecture Decision Records (Legacy Table Retired)
 
-| Sprint / Slice | Deliverables | Defects Closed | Exit Verification |
-| :--- | :--- | :---: | :--- |
-| **Slice 0 — Repo & Toolchain** | Unpack Phase 3 into clean project dir, verify AGP/Kotlin/KSP/SDK, commit `gradlew`, configure `room.schemaLocation`, commit `1.json`–`3.json` | `DEF-001`, `DEF-002` | `assembleManualDebug` & `assembleDirectInboxDebug` green |
-| **Slice 1 — Architecture & Domain Fixes** | Wire `FinancialRepository` + `MainViewModel` + `Clock`, fix `allTransactions` key, fix `ForecastEngine` stale-date cap, fix `emergencyGap` INR formatting, add `BuildConfig.DIRECT_SMS_ENABLED` | `DEF-003`, `DEF-004`, `DEF-005`, `DEF-011`, `DEF-013` | Expanded JVM unit test suite green |
-| **Slice 2 — SMS Parser Hardening** | Word-boundary regex (`\brent\b`), merchant stop-tokens, optional `sender`, refund tagging decision, expand `BankSmsParserTest` with Appendix B corpus | `DEF-006`, `DEF-008`, `DEF-009`, `DEF-010` | All 14+ corpus tests green |
-| **Slice 3 — Navigation & Full CRUD UI** | 5-tab Compose navigation, Onboarding, Income/Liability/Expense/Goal add-edit-delete-toggle forms, Transaction category review UI, Affordability validation, What-If card | `DEF-007`, `DEF-012`, `DEF-014` | Compose UI tests + manual walkthrough green |
-| **Slice 4 — Migration & Release QA** | `MigrationTestHelper` tests (`1→2`, `2→3`, `1→3`), Android Lint, device smoke tests (`manualDebug` + `directInboxDebug`) | — | All Ch 11 gates green → **Tag `v0.3.0`** |
+> **Retired to Prevent ID Collisions:** The v1.0 ADR table previously stored here has been retired because its IDs (`ADR-006`–`ADR-008`) differed from Core R&D v2.0.  
+> **Authoritative ADRs (`ADR-001`–`ADR-010`):** See **[10-SYSTEM-ARCHITECTURE.md — Section 8](10-SYSTEM-ARCHITECTURE.md)**.
 
 ---
 
-## Appendix E: Out-of-Scope Future Phases (Phase 4+)
+## Appendix D: Core v2.0 Build Sequence (Slice 0 → v1.0)
 
-Parked here so they do **not** destabilize the Phase 1–3 R&D freeze:
-- **Phase 4 — Security & Data Portability:** SQLCipher database encryption, biometric/PIN app lock, `FLAG_SECURE`, encrypted JSON/CSV export & import, manual bank statement (CSV/PDF) import.
-- **Phase 5 — Reconciliation & Smart Categorization:** Linking parsed `BankTransaction` rows to scheduled `RecurringExpense`/`Liability` items, transfer self-matching (avoid double-counting own-account transfers), on-device merchant-to-category learning from user-reviewed edits, optional confirmation for duplicate same-day manual alerts.
-- **Phase 6 — Multi-Device / Ecosystem (Optional):** Daily cash-timing calendar view, budget envelopes, variable expense forecasting (moving averages), and optional regulated Account Aggregator (AA) integration if product direction evolves.
+| Slice | Deliverables | Exit Verification |
+| :--- | :--- | :--- |
+| **Slice 0 — Repo, Toolchain & Baseline** | Pin verified stable AGP/Gradle/Kotlin/KSP/Compose/SQLCipher (16 KB aligned) in `gradle/libs.versions.toml`; commit `gradlew`; configure KSP `room.schemaLocation`; generate clean **Core v2.0 Room `v1` `1.json`**; add R8 keep rules; add `INTERNET tools:node="remove"` & `allowBackup="false"` | Clean sync + `assembleManualDebug assembleDirectInboxDebug` + `PRAGMA foreign_keys = 1` + merged manifest checks green |
+| **Slice 1 — Pure-Kotlin Domain & Use Cases** | Implement 12 entities, calculators (`calculatedBalance`, `calculatedBalanceAt`, `ForecastEngine`, `FinancialIntelligenceEngine`), validators, `DomainResult`/`DomainError`/`DomainWarning`, `TransactionRunner.inTransactionResult`, 6 repository ports, and 16 use cases with in-memory test fakes | All **54 Acceptance Criteria** & `INV-01`–`INV-26` green on JVM |
+| **Slice 2 — SQLCipher Data Layer & SMS Isolation** | Implement 14 Room tables, 9 partial unique indexes, composite FK, `RollbackSignal` + write `Mutex`, SQLite constraint → `DomainError` mapping, Keystore AES-256-GCM wrapped `ByteArray` key, `BankSmsParser` (2,000-char cap, `sms-fb:` hash), `DirectInboxSmsPort` (`NoOpDirectInboxSmsAdapter` in `src/manual/`, `DirectInboxSmsImporter` in `src/directInbox/` with `DATE ASC`) | Instrumentation tests for FKs, partial uniques, rollback parity, and dex check (no `Telephony.Sms` in `manualRelease`) |
+| **Slice 3 — Compose UI, Navigation & Security UX** | 5-tab navigation (opaque route IDs only), App Lock Gate (`BiometricPrompt` API-branched + enrollment check), Keystore recovery screen, `FLAG_SECURE`, Onboarding, Accounts, Plan (5 tabs + `Adjust Remaining Installment Schedule`), Transactions/Import/Reconciliation (`AllocationSelectionRequired` picker), Forecast/What-If, `DomainWarning` banners, TalkBack/48dp/200% font | Compose UI & accessibility tests green |
+| **Slice 4 — Encrypted Backup, Wipe & Release QA** | Argon2id / PBKDF2-600k + AES-256-GCM + header AAD SAF backup/restore (encrypted staging DB), atomic ordered `Wipe All Data`, tapjacking guards, mid-range device benchmarks, `lintManualDebug`, release-signed build | All Part X gates green → **Tag `v1.0.0`** |
 
+---
+
+## Appendix E: Post-v1.0 Future Backlog (Out of Scope for Core v2.0)
+
+Cleanly fenced off so Core v2.0 stays focused:
+- **Multi-currency FX conversion** (INR-only UI & math in Core v1; `currencyCode` already stored).
+- **Loan amortization / interest-accrual / early-payoff calculator** (`outstandingPaise` & `annualInterestRateBps` stay informational-only in Core v1).
+- **Partial credit-card EMI conversion** (full-purchase conversion only in Core v1).
+- **Irregular / custom liability repayment schedules & lender waiver workflow.**
+- **Unencrypted CSV/JSON export** (behind explicit user risk prompt) & bank statement CSV/PDF import.
+- **On-device merchant-to-category learning** from user-reviewed edits.
+- **Optional background sync / WorkManager** (foreground-only in Core v1).
+- **Optional Account Aggregator (AA) integration** & regulated cloud sync (zero `INTERNET` in Core v1).
+- **Optional Hilt/Koin DI migration** (manual `AppContainer` in Core v1).

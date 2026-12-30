@@ -1,78 +1,71 @@
-# Part V — Testing, QA & Starter Code Audit
+# Part X — Quality Engineering, Verification & Starter Code Audit (Core R&D v2.0)
+
+**Document ID:** `06-PART-V-TESTING-AND-QA`  
+**Aligned With:** Frozen `09-FINANCIAL-DOMAIN-MODEL.md` (v4.1, 54 ACs), `11-LOGICAL-DATA-MODEL.md` (14 tables, 13 Txs), `10-SYSTEM-ARCHITECTURE.md` (16 use cases), `12-ANDROID-PLATFORM-AND-SECURITY.md` (SQLCipher, `PRAGMA foreign_keys`, `T-1`–`T-10`).
 
 ---
 
-## Chapter 11: Testing Pyramid & Verification Matrix
+## 1. Testing Pyramid & Coverage Targets
 
-### 11.1 Layer-by-Layer Testing Strategy
-
-| Layer | Framework / Tool | Target Coverage | Speed |
+| Layer | Tooling | Mandatory Coverage | Target Speed |
 | :--- | :--- | :--- | :--- |
-| **Pure-Kotlin Domain Unit Tests** | JUnit 4 (JVM) | `ForecastEngine`, `FinancialIntelligenceEngine` — 100% branch coverage on math & rules | < 1 sec |
-| **SMS Parser Corpus Tests** | JUnit 4 (JVM) | `BankSmsParser` — 30+ real-world Indian bank alert formats + adversarial OTP/promo/ambiguous rejections (Appendix B) | < 1 sec |
-| **Repository & ViewModel Tests** | JUnit 4 + `kotlinx-coroutines-test` + fake/in-memory DAOs | `StateFlow` emission, CRUD round-trips, clock injection, `allTransactions` reactive recomputation | < 2 sec |
-| **Room Migration Tests** | `MigrationTestHelper` (AndroidX Room Testing) | `1 → 2`, `2 → 3`, and chained `1 → 3` preserving existing rows & unique index | Emulator / Robolectric |
-| **Compose UI Tests** | `createComposeRule()` | Onboarding validation, CRUD add/edit/delete, affordability error states, flavor button gating | Emulator |
-| **Manual Device Smoke Tests** | Physical Android device (API 26+ & API 34+) | `manualDebug` (no permission prompt), `directInboxDebug` (permission grant/deny/re-scan dedupe) | Per release |
+| **Pure-Kotlin Domain Unit Tests** | JUnit 4 (JVM) | All **54 Acceptance Criteria** (`09-FINANCIAL-DOMAIN-MODEL.md` Section 12) + `INV-01`–`INV-26` + `ForecastEngine` + `FinancialIntelligenceEngine` | < 2 sec |
+| **SMS Parser Corpus & ReDoS Tests** | JUnit 4 (JVM) | 30+ Indian bank templates + OTP/promo/ambiguous rejections + **2,000-char body cap** + canonical `sms-fb:` hash (NFC/LF/sender/UTC) | < 1 sec |
+| **Use-Case / Unit-of-Work Tests** | JUnit 4 + `kotlinx-coroutines-test` + in-memory `TransactionRunner` | All **16 use cases**, verifying rollback on **both** exceptions and `DomainResult.Err` (parity with Room adapter) | < 3 sec |
+| **Room / SQLCipher Instrumentation Tests** | `AndroidJUnit4` + SQLCipher + `MigrationTestHelper` *(for future `v1 → v2+` upgrades)* | Assert **`PRAGMA foreign_keys` returns `1`**, test all **9 partial unique indexes**, composite FK `planned_occurrences → schedule_version_snapshots`, `RollbackSignal` rollback, and SQLite constraint → `DomainError` mapping | Emulator / Device |
+| **Backup & Security Tests** | JVM + Instrumentation | Argon2id/PBKDF2-600k round-trip, **AAD header-tamper rejection**, wrong-passphrase rejection, **zero plaintext staging**, `Wipe All Data` file deletion (`.db`, `-wal`, `-shm`, `-journal`, Keystore alias), **`BiometricManager.canAuthenticate(...)` no-lock-screen fallback**, **merged-manifest zero `INTERNET` / zero `READ_SMS` in `manual` APK**, and **dex/bytecode check** confirming zero `Telephony.Sms` in `manualRelease` | CI / Per release |
+| **Compose UI, Lifecycle & Accessibility Tests** | `createComposeRule()` | Onboarding, CRUD, `DomainWarning` rendering, **`AllocationSelectionRequired`** multi-occurrence partial reversal picker, **`dayTick` midnight rollover in `financialZoneId`**, `BiometricPrompt` API-level branch, TalkBack labels, `48dp` targets, `200%` font scale | Emulator |
 
-### 11.2 Room Migration Test Specification
-Before shipping any schema change:
-1. Enable `room.schemaLocation` in KSP (`app/build.gradle.kts`) so `1.json`, `2.json`, and `3.json` exist under `app/schemas/`.
-2. Add `androidTestImplementation("androidx.room:room-testing:2.8.5")`.
-3. Verify:
-   - **`migrate1To2()`**: Insert a Phase 1 `financial_profile` and `income_sources` row; run `MIGRATION_1_2`; assert `bank_transactions` table exists, `UNIQUE` index rejects duplicate `sourceMessageId`, and Phase 1 rows are intact.
-   - **`migrate2To3()`**: Insert a Phase 2 `financial_profile` (without `emergencyFundCurrentPaise`) and a `bank_transactions` row; run `MIGRATION_2_3`; assert `emergencyFundCurrentPaise == 0L` and transaction row is intact.
-   - **`migrate1To3()`**: Validate chained migration directly from v1 to v3.
+---
 
-### 11.3 Performance, Scale & Fuzz Test Targets
-- **Forecast latency:** `project()` with 50 incomes, 20 liabilities, 100 expenses over 24 months completes in `< 50 ms` on JVM.
-- **SMS parser throughput:** 10,000 messages parsed in `< 2 s` on JVM with zero `Regex` catastrophic backtracking (ReDoS check on merchant patterns).
-- **Transaction history scale:** `FinancialIntelligenceEngine.analyze()` with 5,000 `BankTransaction` rows completes in `< 50 ms`.
+## 2. Realistic Device Benchmark Criteria
 
-### 11.4 CI / Local Verification Gate Commands
-Once the Gradle wrapper is generated and toolchain versions are verified:
+Measure on a representative **mid-range Android device (release build, R8 enabled, SQLCipher enabled)**:
+- **Forecast (`ForecastEngine`):** 50 incomes, 20 liabilities, 100 expenses over 24 months → **< 50 ms**.
+- **SMS Parser:** 10,000 alerts (≤ 2,000 chars each) → **< 2 s**, zero regex stalls.
+- **Dashboard Recompute (`DashboardStateAssembler`):** 5,000 posted transactions + 500 occurrences + 500 confirmed links → **< 100 ms** off-main-thread.
+- **SQLCipher Cold Open:** Keystore unwrap + DB open → **< 250 ms** perceived startup.
+
+---
+
+## 3. CI / Local Verification Gate Commands
+
 ```bash
-# 1. Pure-Kotlin unit tests (manual flavor)
-./gradlew testManualDebugUnitTest
+# 1. Pure-Kotlin JVM unit & use-case tests (both flavors)
+./gradlew testManualDebugUnitTest testDirectInboxDebugUnitTest
 
-# 2. Compile both flavors to ensure manifest/flavor isolation stays clean
-./gradlew assembleManualDebug assembleDirectInboxDebug
+# 2. Build both flavors (verify flavor isolation & R8 keep rules)
+./gradlew assembleManualDebug assembleDirectInboxDebug assembleManualRelease
 
-# 3. Migration & Compose instrumentation tests (when emulator/device available)
-./gradlew connectedManualDebugAndroidTest
+# 3. Verify merged manifests (zero INTERNET in both; zero READ_SMS in manual; Telephony optional in directInbox)
+./gradlew processManualReleaseMainManifest processDirectInboxDebugMainManifest
 
-# 4. Android Lint check
+# 4. Instrumentation tests (SQLCipher, PRAGMA foreign_keys, RollbackSignal, Backup AAD, UI)
+./gradlew connectedManualDebugAndroidTest connectedDirectInboxDebugAndroidTest
+
+# 5. Android Lint & release dex check (confirm zero Telephony.Sms in manualRelease)
 ./gradlew lintManualDebug
 ```
 
 ---
 
-## Chapter 12: Phase 1–3 Starter Code Defect & Gap Register
+## 4. Phase 1–3 Starter Code Defect & Gap Register (`DEF-001` – `DEF-014`)
 
-Every item below was found by directly auditing the source files in `PaisaPilot-Phase1.zip`, `PaisaPilot-Phase2.zip`, and `PaisaPilot-Phase3.zip`.
+Audited from `PaisaPilot-Phase1.zip`, `PaisaPilot-Phase2.zip`, and `PaisaPilot-Phase3.zip`:
 
-### 12.1 Summary by Severity
-- **P0 (Build / Data Correctness Blockers):** 2 items
-- **P1 (Functional Bugs & Critical Missing Slices):** 5 items
-- **P2 (Parser Edge Cases & Architecture Debt):** 5 items
-- **P3 (Polish & Future-Readiness):** 2 items
-
-### 12.2 Full Defect Register (`DEF-001` – `DEF-014`)
-
-| ID | Sev | Area / File | Finding | Required Fix Before Build Freeze / Release |
+| ID | Sev | Area / File | Finding | v2.0 Resolution |
 | :--- | :---: | :--- | :--- | :--- |
-| **`DEF-001`** | **P0** | `app/build.gradle.kts`, `PaisaPilotDatabase.kt` | `exportSchema = true` is set, but KSP `room.schemaLocation` is not configured. No schema JSONs exist for migration verification. | Add `ksp { arg("room.schemaLocation", "$projectDir/schemas") }` and commit `1.json`–`3.json`. |
-| **`DEF-002`** | **P0** | `build.gradle.kts`, `gradle-wrapper.properties` | Bleeding-edge versions (AGP `9.4.0`, Gradle `9.6.0`, Kotlin `2.4.10`, KSP `2.4.10-2.0.2`, `compileSdk 37`) and missing `gradlew` / `gradle-wrapper.jar`. | Verify sync in Android Studio; adjust to installed stable versions if needed; commit Gradle wrapper. |
-| **`DEF-003`** | **P1** | `MainActivity.kt` (Phase 3) | `remember(profile, income, liabilities, expenses, goals, transactions, forecast)` keys on `transactions` (latest 100) instead of `allTransactions`. Older transaction updates or initial load race can leave `healthSnapshot` stale! | Replace key `transactions` with `allTransactions` (better: compute in `ViewModel` via `combine`). |
-| **`DEF-004`** | **P1** | `ForecastEngine.kt` | `if (occurrenceIndex > 500) break` silently stops generating occurrences if a recurring item's start date is > 9.6 years ago (weekly). | Fast-forward stale unbounded recurrence start dates to `windowStart` before looping. |
-| **`DEF-005`** | **P1** | `FinancialIntelligenceEngine.kt` | `EMERGENCY_FUND_GAP` insight text displays raw `"${emergencyGap} paise"` instead of formatted rupees (`₹`). | Store structured parameters in `FinancialInsight` or format `emergencyGap` cleanly in INR in UI layer. |
-| **`DEF-006`** | **P1** | `BankSmsParser.kt` | `listOf("rent").any(text::contains)` causes false positives on words like `"parent"`, `"current"`, `"different"`. | Replace substring match with word-boundary regex `Regex("\\brent\\b")`. |
-| **`DEF-007`** | **P1** | `MainActivity.kt` | No CRUD screens exist for Income, Liabilities, Expenses, Goals, or Transaction category review/delete. `goalDao().upsert()` and `transactionDao().reviewCategory()` are unreachable from UI. | Implement the 5-tab navigation & CRUD forms specified in Ch 9. |
-| **`DEF-008`** | **P2** | `BankSmsParser.kt` | `CREDIT` alerts containing `"refund"` or `"reversed"` are classified as `TransactionCategory.INCOME`, inflating income perception. | Add `REFUND` or tag credit reversals separately from salary/income. |
-| **`DEF-009`** | **P2** | `SmsInboxImporter.kt`, `BankSmsParser.kt` | SMS sender `address` is queried in `SmsInboxImporter` cursor projection but never used for bank header filtering or confidence adjustment. | Pass `sender: String?` optionally to `parse(body, sender)` for future sender allowlist/scoring. |
-| **`DEF-010`** | **P2** | `BankSmsParser.kt` | Merchant regex `to\s+([A-Z0-9][A-Z0-9 .&_-]{2,35})` can greedily capture trailing prepositions like `"SWIGGY via UPI"`. | Stop capture at boundary tokens (`\bvia\b`, `\bon\b`, `\bref\b`, `\bavl\b`, `\bupi\b`, period/comma). |
-| **`DEF-011`** | **P2** | `MainActivity.kt`, `FinancialRepository.kt` | `FinancialRepository` is unused; `MainActivity` directly accesses Room DB, runs `LocalDate.now()` in Compose, and detects flavor via `packageName.endsWith(".direct")`. | Wire `FinancialRepository` + `ViewModel` + injected `Clock` + `BuildConfig.DIRECT_SMS_ENABLED`. |
-| **`DEF-012`** | **P2** | `MainActivity.kt` (`AffordabilityCard`) | Invalid or negative input in `AffordabilityCard` is silently ignored when button is tapped (no error message shown). | Add explicit inline validation error message matching `ProfileSetupCard`. |
-| **`DEF-013`** | **P3** | `MainActivity.kt` (`formatRupees`) | `paise / 100.0` converts `Long` to `Double` for formatting; loses exact paise precision for extreme balances. | Format via `BigDecimal.valueOf(paise, 2)` with `NumberFormat.getCurrencyInstance(Locale("en", "IN"))`. |
-| **`DEF-014`** | **P3** | `FinancialIntelligenceEngine.kt` | `whatIfClosingBalance()` exists and is unit-tested, but has no UI control yet. | Add interactive one-time-cost what-if card on the Forecast screen (Ch 9.1). |
-
+| **`DEF-001`** | **P0** | `app/build.gradle.kts`, `PaisaPilotDatabase.kt` | `exportSchema = true` without KSP `room.schemaLocation` | Configured in Slice 0; clean Room `v1` Core v2.0 baseline (`12` Section 1) |
+| **`DEF-002`** | **P0** | `build.gradle.kts`, `gradle-wrapper.properties` | Bleeding-edge versions (`AGP 9.4.0`, `Kotlin 2.4.10`, `compileSdk 37`), missing `gradlew` | Pin verified stable matrix in `libs.versions.toml` + commit wrapper (`12` Section 1) |
+| **`DEF-003`** | **P1** | `MainActivity.kt` (P3) | `remember(...)` keyed on `transactions` (100) instead of `allTransactions` | Replaced by anti-tearing `DashboardStateAssembler` in `ViewModel` (`10` Section 5) |
+| **`DEF-004`** | **P1** | `ForecastEngine.kt` | `occurrenceIndex > 500` silent cap | Finite quotas govern `LIABILITY` snapshots; non-liability recurring plans materialize lazily over `[effectiveFromDate, horizonEnd]` from their anchors (`09` Section 5.2) |
+| **`DEF-005`** | **P1** | `FinancialIntelligenceEngine.kt` | `EMERGENCY_FUND_GAP` prints raw `"${emergencyGap} paise"` | Formatted INR in UI layer via `BigDecimal` |
+| **`DEF-006`** | **P1** | `BankSmsParser.kt` | Substring `"rent"` false-matches `"different"`/`"parent"` | Word-boundary regex `\brent\b` |
+| **`DEF-007`** | **P1** | `MainActivity.kt` | No CRUD / reconciliation UI | 5-tab v2.0 navigation (`05-PART-IV-UI-AND-WORKFLOWS.md`) |
+| **`DEF-008`** | **P2** | `BankSmsParser.kt` | Credits containing `"refund"`/`"reversed"` mapped to `INCOME` | Separate `REFUND` / `REVERSAL` types (`09` Section 6) |
+| **`DEF-009`** | **P2** | `SmsInboxImporter.kt` | Cursor `address` queried but never passed to parser | Sender-ID header heuristic check (`12` `T-5`) |
+| **`DEF-010`** | **P2** | `BankSmsParser.kt` | Greedy merchant regex captures `"SWIGGY via UPI"` | Stop tokens (`\bvia\b`, `\bon\b`, `\bref\b`, `\bavl\b`) |
+| **`DEF-011`** | **P2** | `MainActivity.kt` | Unused `FinancialRepository`, direct DB access, `packageName.endsWith(".direct")` | `AppContainer` + `DirectInboxSmsPort` flavor split (`10` Section 7) |
+| **`DEF-012`** | **P2** | `AffordabilityCard` | Invalid input silently ignored | Typed `DomainError` inline validation (`10` Section 4) |
+| **`DEF-013`** | **P3** | `formatRupees` | `paise / 100.0` (`Double`) formatting | `BigDecimal.valueOf(paise, 2)` (`en-IN`) |
+| **`DEF-014`** | **P3** | `FinancialIntelligenceEngine.kt` | `whatIfClosingBalance()` unused in UI | Wired on Forecast screen |

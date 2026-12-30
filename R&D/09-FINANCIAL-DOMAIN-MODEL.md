@@ -2,7 +2,7 @@
 
 **Document ID:** `09-FINANCIAL-DOMAIN-MODEL`  
 **Review Stage:** **Step 3 — Financial Domain Model** (v4.1 — Chronology & In-Place Date Preservation)  
-**Status:** Unified Revision for Final Step 3 Freeze Review (`DEF-DOM-001`–`DEF-DOM-172` Integrated)  
+**Status:** **FROZEN** — Step 3 Approved Baseline (`DEF-DOM-001`–`DEF-DOM-172`, 12 Entities, 26 Invariants, 54 Acceptance Criteria; 2 Section 5.3 Errata Applied)  
 **Scope:** Conceptual domain model only. **No Room entities, SQL schemas, or application code.**
 
 ---
@@ -332,8 +332,8 @@ For every `CARD_EMI_CHARGE` occurrence, **`occ.expectedAmountPaise == snapshot(p
 
 | Edited Field | Creates New Snapshot? | Preserved | Action on Eligible Future `EXPECTED` (`E`) | `generationEnabled` / `authorizedNewCount` / `startLocalRecurrenceIndex` |
 | :--- | :---: | :--- | :--- | :--- |
-| **`installmentPaise`** | Yes (`v + 1`) | `P` (`PARTIAL`/`SKIPPED`/overdue/`CONFIRMED` links) | **In-place date preservation (`DEF-DOM-170`):** Cancel each eligible `old` (voiding pending links) and create replacement under `v + 1` with **`dueDate = old.dueDate`** (zero schedule shift!), sequential local `recurrenceIndex = 0, 1, ...`, and `contractualSequence = nextContractualSequence++`. **Reject atomically (`InterleavedConfirmedOccurrence`)** if any preserved future `CONFIRMED`-linked occurrence has `dueDate > minReplacedDueDate` (prevents chronological inversion). | `true` / **`E`** / **`0`** |
-| **`paymentAccountId`** (non-card) | Yes (`v + 1`) | `P` | Same in-place contractual date preservation & chronology guard (`InterleavedConfirmedOccurrence`) as `installmentPaise` | `true` / **`E`** / **`0`** |
+| **`installmentPaise`** | Yes (`v + 1`) | `P` (`PARTIAL`/`SKIPPED`/overdue/`CONFIRMED` links) | **In-place date preservation (`DEF-DOM-170`):** Cancel each eligible `old` (voiding pending links) and eagerly create replacement under `v + 1` with **`dueDate = old.dueDate`** (zero schedule shift!), sequential local `recurrenceIndex = 0, 1, ...`, and `contractualSequence = nextContractualSequence++`. Keep `anchorDate`/`anchorDay`/`anchorMonth` unchanged on `v + 1` (preserving cadence for future Case 2 extensions). **Reject atomically (`InterleavedRetainedOccurrence`)** if **any retained occurrence in `R`** (`MATCHED`, `PARTIAL`, `SKIPPED`, or `CONFIRMED`-linked `EXPECTED`) has `dueDate > minReplacedDueDate`. | **`false` / `0` / `0`** *(eager in-place replacements complete)* |
+| **`paymentAccountId`** (non-card) | Yes (`v + 1`) | `P` | Same in-place contractual date preservation, retained-`R` interleaving guard (`InterleavedRetainedOccurrence`), and unchanged anchor as `installmentPaise` | **`false` / `0` / `0`** *(eager in-place replacements complete)* |
 | **`linkedAccountId` / `accountingRole`** | **Blocked** while unsettled | — | Must settle/close existing liability and create a new one (never mix `CARD_EMI_CHARGE` & `LIABILITY_DIRECT_PAYMENT`) | — |
 | **`anchorDate`** | Yes (`v + 1`) | `R` *(all retained non-`CANCELLED`, incl. `MATCHED`)* | Requires `newStartDate > maxRetainedDueDate` (or `>= today` if `R` empty); replaces all `E` | `true` / **`E`** / `0` |
 | **`frequency`** | Via `Adjust` only | Per Cases 3 / 4a–4c | Must invoke `Adjust Remaining Installment Schedule` | Per Section 5.2 table |
@@ -641,7 +641,8 @@ No other combinations are valid. `AUTO_SUGGESTED` is **never** auto-confirmed. *
 
 ---
 
-## Step 3 Final Freeze Checklist (v4.1 — Ready for Final Independent Review)
+## Step 3 Final Freeze Checklist (v4.1 — **FROZEN**)
 
-- [ ] Complete independent cross-section inspection of v4.1 (`DEF-DOM-001`–`DEF-DOM-172`).
-- [ ] Approve Step 3 freeze → unlock Step 4 (`11-LOGICAL-DATA-MODEL.md` & `10-SYSTEM-ARCHITECTURE.md`).
+- [x] Complete independent cross-section inspection of v4.1 (`DEF-DOM-001`–`DEF-DOM-172`).
+- [x] Two Section 5.3 errata folded in (`InterleavedRetainedOccurrence` over all of `R`; `generationEnabled = false, authorizedNewCount = 0` on eager in-place replacements).
+- [x] **Step 3 frozen** → Step 4 unlocked (`11-LOGICAL-DATA-MODEL.md` & `10-SYSTEM-ARCHITECTURE.md`).
