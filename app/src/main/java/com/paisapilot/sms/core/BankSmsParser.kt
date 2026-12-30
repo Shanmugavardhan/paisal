@@ -24,7 +24,7 @@ object BankSmsParser {
         "(?:rs\\.?|inr|₹)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)",
         RegexOption.IGNORE_CASE,
     )
-    private val DEBIT_PATTERN = Regex("\\b(debited|spent|paid|withdrawn|purchase|charged)\\b", RegexOption.IGNORE_CASE)
+    private val DEBIT_PATTERN = Regex("\\b(debited|spent|paid|withdrawn|purchase|charged|sent)\\b", RegexOption.IGNORE_CASE)
     private val CREDIT_PATTERN = Regex("\\b(credited|received|deposited)\\b", RegexOption.IGNORE_CASE)
     private val REFUND_PATTERN = Regex("\\b(refunded|refund)\\b", RegexOption.IGNORE_CASE)
     private val REVERSAL_PATTERN = Regex("\\b(reversed|reversal)\\b", RegexOption.IGNORE_CASE)
@@ -33,8 +33,16 @@ object BankSmsParser {
         "(?:a/c|ac|acct|account|card)\\s*(?:ending\\s*(?:with|in)?\\s*|no\\.?\\s*|xx|\\*)?([0-9]{4})",
         RegexOption.IGNORE_CASE,
     )
-    private val MERCHANT_PATTERN = Regex(
-        "(?:\\bat\\b|\\btowards\\b|\\bto\\b|\\bfrom\\b)\\s+([A-Za-z0-9][A-Za-z0-9 &._'-]{1,40})",
+    private val BARE_ACCOUNT_HINT_PATTERN = Regex(
+        "\\bfrom\\s+(?:xx|\\*)([0-9]{4})\\b",
+        RegexOption.IGNORE_CASE,
+    )
+    private val MERCHANT_PRIMARY_PATTERN = Regex(
+        "(?:\\bat\\b|\\btowards\\b|\\bto\\b)\\s+([A-Za-z0-9][A-Za-z0-9 &._'-]{1,40})",
+        RegexOption.IGNORE_CASE,
+    )
+    private val MERCHANT_FROM_PATTERN = Regex(
+        "\\bfrom\\b\\s+([A-Za-z0-9][A-Za-z0-9 &._'-]{1,40})",
         RegexOption.IGNORE_CASE,
     )
     private val MERCHANT_STOP_TOKEN = Regex("\\s+(?:via|on|ref|avl|towards|for)\\b", RegexOption.IGNORE_CASE)
@@ -87,6 +95,7 @@ object BankSmsParser {
         }
 
         val hint = ACCOUNT_HINT_PATTERN.find(body)?.groupValues?.getOrNull(1)
+            ?: BARE_ACCOUNT_HINT_PATTERN.find(body)?.groupValues?.getOrNull(1)
         val rail = extractRail(body)
         val merchant = extractMerchant(body)
         val category = classifyCategory(body, merchant, rail)
@@ -138,9 +147,21 @@ object BankSmsParser {
     }
 
     private fun extractMerchant(body: String): String? {
-        val raw = MERCHANT_PATTERN.find(body)?.groupValues?.getOrNull(1) ?: return null
-        val stopped = MERCHANT_STOP_TOKEN.split(raw, limit = 2).first().trim()
-        return stopped.takeIf { it.isNotEmpty() && !it.startsWith("A/c", ignoreCase = true) && !it.startsWith("your", ignoreCase = true) }
+        val candidates = sequenceOf(
+            MERCHANT_PRIMARY_PATTERN.findAll(body).map { it.groupValues[1] },
+            MERCHANT_FROM_PATTERN.findAll(body).map { it.groupValues[1] },
+        ).flatten()
+        for (raw in candidates) {
+            val stopped = MERCHANT_STOP_TOKEN.split(raw, limit = 2).first().trim()
+            if (stopped.isNotEmpty() &&
+                !stopped.startsWith("A/c", ignoreCase = true) &&
+                !stopped.startsWith("your", ignoreCase = true) &&
+                !stopped.matches(Regex("^(?:xx|\\*)[0-9]{4}$", RegexOption.IGNORE_CASE))
+            ) {
+                return stopped
+            }
+        }
+        return null
     }
 
     private fun classifyCategory(body: String, merchant: String?, rail: String?): String {

@@ -126,6 +126,28 @@ class BankSmsParserTest {
         assertTrue(a.sourceMessageId.startsWith("sms-fb:"))
     }
 
+    @Test fun case17_kotakUpiSentToPayeeWithDoubleSpace() {
+        val body = "Sent Rs.1190.00 from XX1234 to PAYEE_NAME  R on 30-Dec-26. UPI ref no. 600000000001. Not you? Tap https://kotk.in/KOTAKD/xxxxxx to report -Kotak"
+        val r = parse(body, sender = "JM-KOTAKD-S")!!
+        assertEquals(TransactionType.EXPENSE, r.type)
+        assertEquals(TransactionDirection.OUTFLOW, r.direction)
+        assertEquals(119_000L, r.amountPaise)
+        assertEquals("UPI", r.paymentRail)
+        assertEquals("1234", r.accountHint)
+        assertEquals("PAYEE_NAME  R", r.merchant)
+    }
+
+    @Test fun case18_kotakUpiSentToAmazonIndia() {
+        val body = "Sent Rs.1140.00 from XX1234 to Amazon India on 30-Dec-26. UPI ref no. 600000000002. Not you? Tap https://kotk.in/KOTAKD/xxxxxx to report -Kotak"
+        val r = parse(body, sender = "JM-KOTAKD-S")!!
+        assertEquals(TransactionType.EXPENSE, r.type)
+        assertEquals(TransactionDirection.OUTFLOW, r.direction)
+        assertEquals(114_000L, r.amountPaise)
+        assertEquals("UPI", r.paymentRail)
+        assertEquals("1234", r.accountHint)
+        assertEquals("Amazon India", r.merchant)
+    }
+
     @Test fun redosBenchmark10000AlertsUnder2Seconds() {
         val sample = "Your A/c XX1234 is debited by Rs. 450.00 at SWIGGY via UPI on 28-12-26"
         val startNanos = System.nanoTime()
