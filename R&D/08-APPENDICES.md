@@ -44,7 +44,7 @@
 | 13 | `INR 0.00 debited from A/c XX1234` | **Null** | — | — | Zero amount rejected |
 | 14 | Body length `> 2,000` chars (adversarial ReDoS payload) | **Null** | — | — | Rejected **before** regex evaluation (`T-5`) |
 | 15 | Sender = personal 10-digit mobile (`+919876543210`) | Flagged low confidence | — | — | Sender-ID header heuristic (`T-5`, `DEF-009`) |
-| 16 | Same SMS with CRLF vs LF, NFC vs NFD, extra spaces, `+91 98765` vs `9198765` | Identical `sms-fb:` hash | — | — | Canonical fallback identity test (`DEF-DOM-167`) |
+| 16 | Same SMS with CRLF vs LF, NFC vs NFD, extra spaces, `+91 98765` vs `+9198765` | Identical `sms-fb:` hash | — | — | Canonical fallback identity test (`DEF-DOM-167`, `INV-15`) |
 
 ---
 

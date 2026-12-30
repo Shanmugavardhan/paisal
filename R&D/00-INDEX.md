@@ -19,7 +19,7 @@
 | [12-ANDROID-PLATFORM-AND-SECURITY.md](12-ANDROID-PLATFORM-AND-SECURITY.md) | **Parts VII & VIII — Android Platform & Security** | **★ FROZEN (v2.0)** | Toolchain (`DEF-002`), API 26–36 matrix, `READ_SMS` flavors, SQLCipher + Keystore, Argon2id/AAD backup, `Wipe All Data`, threat model `T-1`–`T-10` |
 | [05-PART-IV-UI-AND-WORKFLOWS.md](05-PART-IV-UI-AND-WORKFLOWS.md) | **Part IX — UI/UX & Navigation** | **Updated (v2.0)** | 5-tab navigation, opaque route IDs, CRUD & `DomainWarning` surface contracts, accessibility, failure states |
 | [06-PART-V-TESTING-AND-QA.md](06-PART-V-TESTING-AND-QA.md) | **Part X — Quality Engineering & Audit** | **Updated (v2.0)** | Testing pyramid, SQLCipher/`PRAGMA foreign_keys` checks, merged-manifest security checks, 54-AC mapping, starter defect register (`DEF-001`–`014`) |
-| [07-RND-FINISH-GATE.md](07-RND-FINISH-GATE.md) | **Part XII — R&D v2.0 Exit Gate** | **Ready for Step 7** | Distinct *Defined / Reviewed / Validated / Frozen* matrix & Go/No-Go sign-off |
+| [07-RND-FINISH-GATE.md](07-RND-FINISH-GATE.md) | **Part XII — R&D v2.0 Exit Gate** | **★ FROZEN** | Distinct *Defined / Reviewed / Validated / Frozen* matrix & Go/No-Go sign-off |
 | [08-APPENDICES.md](08-APPENDICES.md) | Appendices A–E | Reference | Glossary, Indian bank SMS corpus, legacy ADRs, build slices, Phase 4+ roadmap |
 
 ### Superseded / Historical Working Documents (Retained for Audit Trail)

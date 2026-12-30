@@ -15,7 +15,7 @@ Mapping of the **12-Part Core R&D v2.0** structure to the repository documents.
 | **Part IX** | UI/UX Architecture & Navigation | [05-PART-IV-UI-AND-WORKFLOWS.md](05-PART-IV-UI-AND-WORKFLOWS.md) | Updated (v2.0) |
 | **Part X** | Quality Engineering & Starter Audit | [06-PART-V-TESTING-AND-QA.md](06-PART-V-TESTING-AND-QA.md) | Updated (v2.0) |
 | **Part XI** | Architecture Decisions & Trade-offs | [10-SYSTEM-ARCHITECTURE.md](10-SYSTEM-ARCHITECTURE.md) (Section 8 — `ADR-001`–`010`) | **FROZEN (v2.0)** |
-| **Part XII** | R&D Exit Gate | [07-RND-FINISH-GATE.md](07-RND-FINISH-GATE.md) | **Ready for Step 7** |
+| **Part XII** | R&D Exit Gate | [07-RND-FINISH-GATE.md](07-RND-FINISH-GATE.md) | **FROZEN (v2.0)** |
 | **Appendices** | Glossary, SMS Corpus, Roadmap & Future Phases | [08-APPENDICES.md](08-APPENDICES.md) | Reference |
 
 ---
