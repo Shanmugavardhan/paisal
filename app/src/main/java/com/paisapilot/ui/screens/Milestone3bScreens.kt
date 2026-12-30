@@ -1,5 +1,6 @@
 package com.paisapilot.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -366,7 +367,13 @@ fun AllocationSelectionPickerDialog(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 candidateLinkIds.forEach { linkId ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable { selectedId = linkId },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         RadioButton(selected = selectedId == linkId, onClick = { selectedId = linkId })
                         Text("Link $linkId")
                     }

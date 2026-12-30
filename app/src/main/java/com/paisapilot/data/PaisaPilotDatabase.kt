@@ -77,7 +77,6 @@ abstract class PaisaPilotDatabase : RoomDatabase() {
             override fun onOpen(db: SupportSQLiteDatabase) {
                 super.onOpen(db)
                 db.execSQL("PRAGMA foreign_keys = ON")
-                PARTIAL_UNIQUE_INDEX_SQL.forEach { db.execSQL(it) }
             }
         }
 
