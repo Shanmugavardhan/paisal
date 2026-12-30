@@ -396,8 +396,15 @@ fun ForecastAndSettingsScreen(
     onToggleAppLock: (Boolean) -> Unit,
     onHorizonChange: (Int) -> Unit,
     onUpdateZoneId: (ZoneId) -> Unit,
+    onExportBackup: (CharArray) -> Unit = {},
+    onRestoreBackup: (CharArray) -> Unit = {},
+    onWipeAllData: () -> Unit = {},
 ) {
     var whatIfInput by remember { mutableStateOf("") }
+    var showExportDialog by remember { mutableStateOf(false) }
+    var showRestoreDialog by remember { mutableStateOf(false) }
+    var showWipeConfirm by remember { mutableStateOf(false) }
+    var passphraseInput by remember { mutableStateOf("") }
     val snap = state.snapshot
     val buckets = remember(state.snapshot, state.occurrences, state.confirmedLinks, state.forecastHorizonMonths) {
         if (snap == null) emptyList()
@@ -499,10 +506,102 @@ fun ForecastAndSettingsScreen(
             )
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
-                onClick = { /* Wired in Slice 4 SAF encrypted backup */ },
+                onClick = { passphraseInput = ""; showExportDialog = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text("Encrypted Backup & Restore (Slice 4)") }
+            ) { Text("Export Encrypted Backup (SAF)") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { passphraseInput = ""; showRestoreDialog = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text("Restore Encrypted Backup (SAF)") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { showWipeConfirm = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text("Wipe All Data", color = MaterialTheme.colorScheme.error) }
         }
+    }
+
+    if (showExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false; passphraseInput = "" },
+            title = { Text("Export Encrypted Backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "A forgotten backup passphrase cannot be recovered (local-only, zero server).",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedTextField(
+                        value = passphraseInput,
+                        onValueChange = { passphraseInput = it },
+                        label = { Text("Backup passphrase") },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val chars = passphraseInput.toCharArray()
+                        passphraseInput = ""
+                        showExportDialog = false
+                        if (chars.isNotEmpty()) onExportBackup(chars)
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Choose Location & Export") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExportDialog = false; passphraseInput = "" }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (showRestoreDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestoreDialog = false; passphraseInput = "" },
+            title = { Text("Restore Encrypted Backup") },
+            text = {
+                OutlinedTextField(
+                    value = passphraseInput,
+                    onValueChange = { passphraseInput = it },
+                    label = { Text("Backup passphrase") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val chars = passphraseInput.toCharArray()
+                        passphraseInput = ""
+                        showRestoreDialog = false
+                        if (chars.isNotEmpty()) onRestoreBackup(chars)
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Select Backup File") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestoreDialog = false; passphraseInput = "" }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (showWipeConfirm) {
+        AlertDialog(
+            onDismissRequest = { showWipeConfirm = false },
+            title = { Text("Confirm Wipe All Data") },
+            text = { Text("This permanently deletes the encrypted local database, WAL/SHM/journal files, Keystore key, and preferences.") },
+            confirmButton = {
+                TextButton(
+                    onClick = { showWipeConfirm = false; onWipeAllData() },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Yes, Wipe Everything", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showWipeConfirm = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
+            },
+        )
     }
 }
 

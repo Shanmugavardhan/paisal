@@ -63,6 +63,32 @@ class SqlCipherKeyManager(
         }
     }
 
+    fun wrapAndStoreKey(rawKey: ByteArray) {
+        try {
+            val wrappingKey = getOrCreateWrappingKey()
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, wrappingKey)
+            val iv = cipher.iv
+            val ciphertext = cipher.doFinal(rawKey)
+            val blob = ByteArray(1 + iv.size + ciphertext.size)
+            blob[0] = iv.size.toByte()
+            System.arraycopy(iv, 0, blob, 1, iv.size)
+            System.arraycopy(ciphertext, 0, blob, 1 + iv.size, ciphertext.size)
+            blobFile.parentFile?.mkdirs()
+            blobFile.writeBytes(blob)
+        } finally {
+            rawKey.fill(0)
+        }
+    }
+
+    fun deleteKeyAndBlob() {
+        if (blobFile.exists()) blobFile.delete()
+        runCatching {
+            val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            if (ks.containsAlias(keyAlias)) ks.deleteEntry(keyAlias)
+        }
+    }
+
     private fun createAndWrapKey(): KeyLoadResult.Success {
         val rawKey = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val wrappingKey = getOrCreateWrappingKey()

@@ -8,15 +8,23 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.paisapilot.data.PaisaPilotDatabase
+import com.paisapilot.data.backup.EncryptedBackupManager
+import com.paisapilot.data.backup.WipeAllDataManager
 import com.paisapilot.data.security.KeyLoadResult
 import com.paisapilot.data.security.SqlCipherKeyManager
 import com.paisapilot.di.AppContainer
 import com.paisapilot.sms.SmsAdapterFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.paisapilot.ui.screens.ActivityScreen
 import com.paisapilot.ui.screens.ForecastAndSettingsScreen
 import com.paisapilot.ui.screens.PaisaPilotApp
@@ -44,6 +52,53 @@ class MainActivity : FragmentActivity() {
     private var isLocked by mutableStateOf(false)
     private var lockError by mutableStateOf<String?>(null)
     private var lastStoppedAtMs: Long = 0L
+    private var activeImportJob: Job? = null
+    private var pendingExportPassphrase: CharArray? = null
+    private var pendingRestorePassphrase: CharArray? = null
+
+    private val createBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri ->
+        val pass = pendingExportPassphrase
+        pendingExportPassphrase = null
+        val database = db
+        if (uri == null || pass == null || database == null) {
+            pass?.fill('\u0000')
+            return@registerForActivityResult
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val bytes = EncryptedBackupManager.exportEncrypted(database, pass)
+            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+        }
+    }
+
+    private val openBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val pass = pendingRestorePassphrase
+        pendingRestorePassphrase = null
+        if (uri == null || pass == null) {
+            pass?.fill('\u0000')
+            return@registerForActivityResult
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: run {
+                pass.fill('\u0000')
+                return@launch
+            }
+            val outcome = EncryptedBackupManager.restoreStaged(
+                context = applicationContext,
+                encryptedEnvelope = bytes,
+                passphrase = pass,
+                liveDb = db,
+                onCancelActiveJobs = { activeImportJob?.cancel() },
+            )
+            if (outcome is EncryptedBackupManager.RestoreOutcome.Success) {
+                outcome.newDbKey.fill(0)
+                withContext(Dispatchers.Main) { recreate() }
+            }
+        }
+    }
 
     private val dateChangedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -153,6 +208,23 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onHorizonChange = vm::setForecastHorizonMonths,
                                 onUpdateZoneId = vm::updateFinancialZoneId,
+                                onExportBackup = { pass ->
+                                    pendingExportPassphrase = pass
+                                    createBackupLauncher.launch("paisapilot-backup.ppbk")
+                                },
+                                onRestoreBackup = { pass ->
+                                    pendingRestorePassphrase = pass
+                                    openBackupLauncher.launch(arrayOf("*/*"))
+                                },
+                                onWipeAllData = {
+                                    WipeAllDataManager.wipeAll(
+                                        context = applicationContext,
+                                        db = db,
+                                        onCancelActiveJobs = { activeImportJob?.cancel() },
+                                        onClearInMemoryState = { viewModel = null },
+                                        onReinitialize = { recreate() },
+                                    )
+                                },
                             )
                         },
                     )
