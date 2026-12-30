@@ -1,5 +1,6 @@
 package com.paisapilot.sms
 
+import com.paisapilot.domain.RawSmsInput
 import com.paisapilot.domain.ports.DirectInboxSmsPort
 
 /**
@@ -8,5 +9,9 @@ import com.paisapilot.domain.ports.DirectInboxSmsPort
  */
 class NoOpDirectInboxSmsAdapter : DirectInboxSmsPort {
     override val isSupported: Boolean = false
-}
 
+    override suspend fun importSince(
+        days: Int,
+        onChunk: suspend (List<RawSmsInput>) -> Unit,
+    ): Int = 0
+}

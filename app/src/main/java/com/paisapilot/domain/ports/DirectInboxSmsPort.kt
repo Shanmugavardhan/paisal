@@ -1,5 +1,7 @@
 package com.paisapilot.domain.ports
 
+import com.paisapilot.domain.RawSmsInput
+
 /**
  * Flavor-isolated port for optional direct SMS inbox import.
  *
@@ -8,5 +10,10 @@ package com.paisapilot.domain.ports
  */
 interface DirectInboxSmsPort {
     val isSupported: Boolean
-}
 
+    /** Reads SMS alerts from the last [days] (`1..365`) in `DATE ASC` order, delivering 100-msg chunks. */
+    suspend fun importSince(
+        days: Int,
+        onChunk: suspend (List<RawSmsInput>) -> Unit,
+    ): Int
+}
