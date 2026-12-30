@@ -2,6 +2,7 @@ package com.paisapilot.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -60,7 +61,7 @@ fun PaisaPilotApp(
                         MainTab.DASHBOARD -> Icons.Filled.Home
                         MainTab.ACCOUNTS -> Icons.Filled.AccountBalanceWallet
                         MainTab.PLAN -> Icons.Filled.DateRange
-                        MainTab.ACTIVITY -> Icons.Filled.List
+                        MainTab.ACTIVITY -> Icons.AutoMirrored.Filled.List
                         MainTab.FORECAST -> Icons.Filled.Settings
                     }
                     NavigationBarItem(

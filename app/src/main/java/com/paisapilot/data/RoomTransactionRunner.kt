@@ -55,7 +55,7 @@ class RoomTransactionRunner(
                     DomainError.DuplicateActiveEmergencyFund()
                 msg.contains("idx_unique_occurrence_active_due_date") ||
                     msg.contains("planned_occurrences.dueDate") ->
-                    DomainError.OccurrenceDateCollision(LocalDate.EPOCH)
+                    DomainError.OccurrenceDateCollision(LocalDate.of(1970, 1, 1))
                 msg.contains("idx_unique_conversion_offset") ->
                     DomainError.DuplicateConversionOffset("constraint-violation")
                 msg.contains("idx_unique_emi_conversion_reversal") ->

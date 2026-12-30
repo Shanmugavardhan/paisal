@@ -17,7 +17,10 @@ import com.paisapilot.data.security.KeyLoadResult
 import com.paisapilot.data.security.SqlCipherKeyManager
 import com.paisapilot.di.AppContainer
 import com.paisapilot.sms.SmsAdapterFactory
+import com.paisapilot.ui.screens.ActivityScreen
+import com.paisapilot.ui.screens.ForecastAndSettingsScreen
 import com.paisapilot.ui.screens.PaisaPilotApp
+import com.paisapilot.ui.screens.PlanScreen
 import com.paisapilot.ui.security.AppLockGateScreen
 import com.paisapilot.ui.security.AppSecurityPreferences
 import com.paisapilot.ui.security.BiometricAuthHelper
@@ -106,6 +109,9 @@ class MainActivity : FragmentActivity() {
                     )
                 } else {
                     val state by vm.uiState.collectAsStateWithLifecycle()
+                    var flagSecureUi by remember { mutableStateOf(prefs.flagSecureEnabled) }
+                    var appLockUi by remember { mutableStateOf(prefs.appLockEnabled) }
+                    val canAppLock = remember { BiometricAuthHelper.canEnableAppLock(this) }
                     PaisaPilotApp(
                         state = state,
                         onCompleteOnboarding = vm::completeOnboarding,
@@ -113,6 +119,42 @@ class MainActivity : FragmentActivity() {
                         onConfirmBalance = vm::confirmAccountBalance,
                         onArchiveAccount = vm::archiveAccount,
                         onDismissFeedback = vm::clearFeedback,
+                        planContent = {
+                            PlanScreen(
+                                state = state,
+                                onCreateLiability = vm::createLiability,
+                                onAdjustLiability = vm::adjustLiabilitySchedule,
+                                onCreateExpense = vm::createNonLiabilityExpense,
+                                onCreateGoal = vm::createGoal,
+                            )
+                        },
+                        activityContent = {
+                            ActivityScreen(
+                                state = state,
+                                onPostManualTx = vm::postManualTransaction,
+                                onAssignAccount = vm::assignAccount,
+                                onSkipOccurrence = vm::skipOccurrence,
+                                onReopenOccurrence = vm::reopenSkippedOccurrence,
+                            )
+                        },
+                        forecastContent = {
+                            ForecastAndSettingsScreen(
+                                state = state,
+                                flagSecureEnabled = flagSecureUi,
+                                appLockEnabled = appLockUi,
+                                canEnableAppLock = canAppLock,
+                                onToggleFlagSecure = { enabled ->
+                                    flagSecureUi = enabled
+                                    applyFlagSecure(enabled)
+                                },
+                                onToggleAppLock = { enabled ->
+                                    appLockUi = enabled
+                                    prefs.appLockEnabled = enabled
+                                },
+                                onHorizonChange = vm::setForecastHorizonMonths,
+                                onUpdateZoneId = vm::updateFinancialZoneId,
+                            )
+                        },
                     )
                 }
             }
