@@ -10,6 +10,8 @@
 .cxx/
 *.keystore
 *.jks
+keystore.properties
+/keystore.properties
 temp/
 R&D.zip
 
