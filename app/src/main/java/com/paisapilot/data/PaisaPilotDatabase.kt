@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.paisapilot.data.dao.*
 import com.paisapilot.data.entity.*
+import com.paisapilot.data.v2.*
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
@@ -32,8 +33,12 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         ReconciliationLinkEntity::class,
         FinancialGoalEntity::class,
         GoalAllocationEntity::class,
+        UserCategoryEntity::class,
+        MerchantRuleEntity::class,
+        LiabilityDisplayMetaEntity::class,
+        InvestmentSnapshotEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class PaisaPilotDatabase : RoomDatabase() {
@@ -44,6 +49,7 @@ abstract class PaisaPilotDatabase : RoomDatabase() {
     abstract fun reconciliationDao(): ReconciliationDao
     abstract fun goalDao(): GoalDao
     abstract fun snapshotDao(): SnapshotDao
+    abstract fun v2UxDao(): V2UxDao
 
     companion object {
         const val DATABASE_NAME: String = "paisapilot.db"
@@ -123,6 +129,7 @@ abstract class PaisaPilotDatabase : RoomDatabase() {
             }
             return Room.databaseBuilder(context, PaisaPilotDatabase::class.java, name)
                 .openHelperFactory(factory)
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(integrityCallback())
                 .build()
         }

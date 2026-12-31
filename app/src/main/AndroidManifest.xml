@@ -6,6 +6,8 @@
     <uses-permission
         android:name="android.permission.INTERNET"
         tools:node="remove" />
+    <!-- Optional for inline transaction categorisation inside notification shade (Q12). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
@@ -24,6 +26,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".ui.notifications.SmsCategorizeReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

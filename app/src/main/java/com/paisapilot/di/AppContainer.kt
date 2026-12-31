@@ -26,6 +26,7 @@ class AppContainer(
     val ledgerRepo = RoomLedgerRepository(db.ledgerDao(), timeProvider)
     val reconRepo = RoomReconciliationRepository(db.reconciliationDao(), timeProvider)
     val goalRepo = RoomGoalRepository(db.goalDao(), timeProvider)
+    val v2Dao = db.v2UxDao()
 
     val dashboardAssembler = DashboardStateAssembler(db, timeProvider)
 
