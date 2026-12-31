@@ -34,11 +34,15 @@ object BankSmsParser {
         RegexOption.IGNORE_CASE,
     )
     private val BARE_ACCOUNT_HINT_PATTERN = Regex(
-        "\\bfrom\\s+(?:xx|\\*)([0-9]{4})\\b",
+        "\\bfrom\\s+(?:x{2,}|\\*+)([0-9]{4})\\b",
         RegexOption.IGNORE_CASE,
     )
     private val MERCHANT_PRIMARY_PATTERN = Regex(
         "(?:\\bat\\b|\\btowards\\b|\\bto\\b)\\s+([A-Za-z0-9][A-Za-z0-9 &._'-]{1,40})",
+        RegexOption.IGNORE_CASE,
+    )
+    private val MERCHANT_INFLOW_PATTERN = Regex(
+        "(?:\\bfrom\\b|\\bby\\b|\\bat\\b)\\s+([A-Za-z0-9][A-Za-z0-9 &._'-]{1,40})",
         RegexOption.IGNORE_CASE,
     )
     private val MERCHANT_FROM_PATTERN = Regex(
@@ -46,6 +50,8 @@ object BankSmsParser {
         RegexOption.IGNORE_CASE,
     )
     private val MERCHANT_STOP_TOKEN = Regex("\\s+(?:via|on|ref|avl|towards|for)\\b", RegexOption.IGNORE_CASE)
+    private val MASKED_ACCOUNT_TOKEN = Regex("^(?:x{2,}|\\*+)[0-9]{4}$", RegexOption.IGNORE_CASE)
+    private val DLT_PROMO_SUFFIX = Regex("-[Pp]$")
 
     private val PERSONAL_MOBILE_SENDER = Regex("^\\+?91[0-9]{10}$|^[6-9][0-9]{9}$")
 
@@ -97,7 +103,7 @@ object BankSmsParser {
         val hint = ACCOUNT_HINT_PATTERN.find(body)?.groupValues?.getOrNull(1)
             ?: BARE_ACCOUNT_HINT_PATTERN.find(body)?.groupValues?.getOrNull(1)
         val rail = extractRail(body)
-        val merchant = extractMerchant(body)
+        val merchant = extractMerchant(body, direction)
         val category = classifyCategory(body, merchant, rail)
         val confidence = scoreConfidence(input.sender, isReversal)
 
@@ -146,17 +152,26 @@ object BankSmsParser {
         else -> null
     }
 
-    private fun extractMerchant(body: String): String? {
-        val candidates = sequenceOf(
-            MERCHANT_PRIMARY_PATTERN.findAll(body).map { it.groupValues[1] },
-            MERCHANT_FROM_PATTERN.findAll(body).map { it.groupValues[1] },
-        ).flatten()
+    private fun extractMerchant(body: String, direction: TransactionDirection): String? {
+        val candidates = if (direction == TransactionDirection.INFLOW) {
+            sequenceOf(
+                MERCHANT_INFLOW_PATTERN.findAll(body).map { it.groupValues[1] },
+                MERCHANT_PRIMARY_PATTERN.findAll(body).map { it.groupValues[1] },
+            ).flatten()
+        } else {
+            sequenceOf(
+                MERCHANT_PRIMARY_PATTERN.findAll(body).map { it.groupValues[1] },
+                MERCHANT_FROM_PATTERN.findAll(body).map { it.groupValues[1] },
+            ).flatten()
+        }
         for (raw in candidates) {
             val stopped = MERCHANT_STOP_TOKEN.split(raw, limit = 2).first().trim()
             if (stopped.isNotEmpty() &&
                 !stopped.startsWith("A/c", ignoreCase = true) &&
+                !stopped.startsWith("Account", ignoreCase = true) &&
                 !stopped.startsWith("your", ignoreCase = true) &&
-                !stopped.matches(Regex("^(?:xx|\\*)[0-9]{4}$", RegexOption.IGNORE_CASE))
+                !stopped.equals("report", ignoreCase = true) &&
+                !stopped.matches(MASKED_ACCOUNT_TOKEN)
             ) {
                 return stopped
             }
@@ -176,10 +191,12 @@ object BankSmsParser {
     }
 
     private fun scoreConfidence(sender: String, isReversal: Boolean): Double {
+        val trimmedSender = sender.trim()
+        val isPromoDlt = DLT_PROMO_SUFFIX.containsMatchIn(trimmedSender)
         val normalizedSender = CanonicalSmsId.canonicalSender(sender)
         val isPersonalMobile = PERSONAL_MOBILE_SENDER.matches(normalizedSender)
         return when {
-            isPersonalMobile -> 0.4
+            isPersonalMobile || isPromoDlt -> 0.4
             isReversal -> 0.7
             else -> 0.95
         }

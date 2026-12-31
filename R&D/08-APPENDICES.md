@@ -45,6 +45,12 @@
 | 14 | Body length `> 2,000` chars (adversarial ReDoS payload) | **Null** | — | — | Rejected **before** regex evaluation (`T-5`) |
 | 15 | Sender = personal 10-digit mobile (`+919876543210`) | Flagged low confidence | — | — | Sender-ID header heuristic (`T-5`, `DEF-009`) |
 | 16 | Same SMS with CRLF vs LF, NFC vs NFD, extra spaces, `+91 98765` vs `+9198765` | Identical `sms-fb:` hash | — | — | Canonical fallback identity test (`DEF-DOM-167`, `INV-15`) |
+| 17 | `Sent Rs.1140.00 from XX1234 to Amazon India on 30-Dec-26. UPI ref no. 600000000002.` (`JM-KOTAKD-S`) | Parsed | `EXPENSE` / `OUTFLOW` | `114_000` | Kotak UPI `Sent` verb, bare `from XX1234` hint, `OUTFLOW` prefers `to`/`at`/`towards` over `from` |
+| 18 | `Your OTP 123456 was sent for Rs. 500.00 txn on XX1234` | **Null** | — | — | OTP containing `sent` rejected before debit parsing |
+| 19 | `We have sent you an instant loan offer of Rs. 2,00,000` | **Null** | — | — | Promo containing `sent` rejected before debit parsing |
+| 20 | `Rs. 300.00 refunded to A/c XX1234 from AMAZON` | Parsed | `REFUND` / `INFLOW` | `30_000` | `INFLOW` prefers `from`/`by`/`at` ahead of `to`; skips `A/c XX1234` |
+| 21 | `Sent Rs.450.00 from XXXX5678 to SWIGGY on 30-Dec-26.` (`JM-KOTAKD-S`) | Parsed | `EXPENSE` / `OUTFLOW` | `45_000` | Multi-`X`/multi-`*` bare account mask supported |
+| 22 | Institutional `-S` / `-T` vs. promotional `-P` TRAI DLT header (`JM-KOTAKD-P`) | Normal / Low conf (`0.4`) | — | — | DLT suffix heuristic penalizes `-P` promotional headers |
 
 ---
 

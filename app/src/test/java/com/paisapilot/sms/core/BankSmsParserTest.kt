@@ -148,6 +148,44 @@ class BankSmsParserTest {
         assertEquals("Amazon India", r.merchant)
     }
 
+    @Test fun case19_otpContainingSentRejected() {
+        assertNull(parse("Your OTP 123456 was sent for Rs. 500.00 txn on XX1234"))
+    }
+
+    @Test fun case20_promoContainingSentRejected() {
+        assertNull(parse("We have sent you an instant loan offer of Rs. 2,00,000"))
+    }
+
+    @Test fun case21_inflowRefundCapitalizedAccountNotCapturedAsMerchant() {
+        val r = parse("Rs. 300.00 refunded to A/c XX1234 from AMAZON")!!
+        assertEquals(TransactionType.REFUND, r.type)
+        assertEquals(TransactionDirection.INFLOW, r.direction)
+        assertEquals(30_000L, r.amountPaise)
+        assertEquals("1234", r.accountHint)
+        assertEquals("AMAZON", r.merchant)
+    }
+
+    @Test fun case22_bareAccountHintMultiXMask() {
+        val r = parse("Sent Rs.450.00 from XXXX5678 to SWIGGY on 30-Dec-26. UPI ref no. 600000000003.", sender = "JM-KOTAKD-S")!!
+        assertEquals(TransactionType.EXPENSE, r.type)
+        assertEquals(TransactionDirection.OUTFLOW, r.direction)
+        assertEquals(45_000L, r.amountPaise)
+        assertEquals("5678", r.accountHint)
+        assertEquals("SWIGGY", r.merchant)
+    }
+
+    @Test fun case23_traiDltServiceHeaderNormalConfidence() {
+        val s = parse("Sent Rs.450.00 from XX1234 to SWIGGY on 30-Dec-26. UPI ref no. 1.", sender = "JM-KOTAKD-S")!!
+        val t = parse("Your A/c XX1234 is debited by Rs. 450.00 at SWIGGY via UPI", sender = "VM-HDFCBK-T")!!
+        assertTrue("Expected institutional confidence for -S, got ${s.confidence}", s.confidence >= 0.9)
+        assertTrue("Expected institutional confidence for -T, got ${t.confidence}", t.confidence >= 0.9)
+    }
+
+    @Test fun case24_traiDltPromotionalSuffixRejectedOrPenalized() {
+        val r = parse("Rs. 500.00 credited to A/c XX1234 for festive cashback", sender = "JM-KOTAKD-P")
+        assertTrue("Expected promotional -P header to be rejected or low confidence (got ${r?.confidence})", r == null || r.confidence <= 0.5)
+    }
+
     @Test fun redosBenchmark10000AlertsUnder2Seconds() {
         val sample = "Your A/c XX1234 is debited by Rs. 450.00 at SWIGGY via UPI on 28-12-26"
         val startNanos = System.nanoTime()
