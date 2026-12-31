@@ -1,6 +1,7 @@
 # Part IX — UI/UX Architecture, Navigation & Workflows (Core R&D v2.0)
 
 **Document ID:** `05-PART-IV-UI-AND-WORKFLOWS`  
+**Status:** **Superseded for v3.0 UI/UX by [13-V3-WIREFRAMES-AND-SPEC.md](13-V3-WIREFRAMES-AND-SPEC.md) (BUILD FROZEN — Wireframe Review Required).**  
 **Aligned With:** `09-FINANCIAL-DOMAIN-MODEL.md` (v4.1), `11-LOGICAL-DATA-MODEL.md` (14 tables, 13 Txs), `10-SYSTEM-ARCHITECTURE.md` (16 use cases), `12-ANDROID-PLATFORM-AND-SECURITY.md` (SQLCipher, `FLAG_SECURE`, tapjacking).
 
 ---

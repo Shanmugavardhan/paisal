@@ -12,10 +12,11 @@ Mapping of the **12-Part Core R&D v2.0** structure to the repository documents.
 | **Part VI** | Data Architecture (Logical Schema) | [11-LOGICAL-DATA-MODEL.md](11-LOGICAL-DATA-MODEL.md) (Sections 1–7) | **FROZEN (v2.0)** |
 | **Part VII** | Android Platform Architecture | [12-ANDROID-PLATFORM-AND-SECURITY.md](12-ANDROID-PLATFORM-AND-SECURITY.md) (Sections 1–4) | **FROZEN (v2.0)** |
 | **Part VIII** | Privacy & Security Architecture | [12-ANDROID-PLATFORM-AND-SECURITY.md](12-ANDROID-PLATFORM-AND-SECURITY.md) (Sections 5–8) | **FROZEN (v2.0)** |
-| **Part IX** | UI/UX Architecture & Navigation | [05-PART-IV-UI-AND-WORKFLOWS.md](05-PART-IV-UI-AND-WORKFLOWS.md) | Updated (v2.0) |
+| **Part IX** | UI/UX Architecture & Navigation | [05-PART-IV-UI-AND-WORKFLOWS.md](05-PART-IV-UI-AND-WORKFLOWS.md) *(superseded by `13` for v3.0)* | **v3.0 Review** |
 | **Part X** | Quality Engineering & Starter Audit | [06-PART-V-TESTING-AND-QA.md](06-PART-V-TESTING-AND-QA.md) | Updated (v2.0) |
-| **Part XI** | Architecture Decisions & Trade-offs | [10-SYSTEM-ARCHITECTURE.md](10-SYSTEM-ARCHITECTURE.md) (Section 8 — `ADR-001`–`010`) | **FROZEN (v2.0)** |
-| **Part XII** | R&D Exit Gate | [07-RND-FINISH-GATE.md](07-RND-FINISH-GATE.md) | **FROZEN (v2.0)** |
+| **Part XI** | Architecture Decisions & Trade-offs | [10-SYSTEM-ARCHITECTURE.md](10-SYSTEM-ARCHITECTURE.md) (`ADR-001`–`010`) | **FROZEN (v2.0)** |
+| **Part XII** | R&D Exit Gate | [07-RND-FINISH-GATE.md](07-RND-FINISH-GATE.md) | **BUILD FROZEN (v3.0)** |
+| **Part XIII** | v3.0 Wireframes, Color System & UX Spec | [13-V3-WIREFRAMES-AND-SPEC.md](13-V3-WIREFRAMES-AND-SPEC.md) | **★ REVIEW REQUIRED** |
 | **Appendices** | Glossary, SMS Corpus, Roadmap & Future Phases | [08-APPENDICES.md](08-APPENDICES.md) | Reference |
 
 ---

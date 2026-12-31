@@ -1,0 +1,30 @@
+Universal:
+1. only a proper color palette should be there for over all app.
+2. the balance is same all over the app, in dashboard, in accounts, in graph. 
+3. All the sections should be linked to same db only.
+4. Real time data updation in app is needed.
+5. The credited amount transaction notification also asked is it debt, savins, or other in notification.
+6. no categorising in notifications, only notify that like "take some time to categorise the transactions".
+7. ill categorise the transaction only in the app, if i click the notification it should redirect to a floating window in the app. and also it should show in the accounts -> pendings.
+8. Every unknown thing is a question for user, just like categorising the transactions, all the questions should be like a floting window.
+9. This should be the core decision thinking Eg.: user didn't paid friend debt :: payment was not found under friend name so he might paid or not paid ?? :: User paid the debt to his friend, found by his categorisations.
+10. The main we forgot is, the purpose of this app is what are the payments he should make next month, by clicking a button in the dashboard. like paying rent, for groceries, veggies, milk, current bill, etc. All these are asked in one place, and these should be deducted from pricipal amount which is salary.
+11. Salary is fixed everymonth, if salary is incremented, then there should be a setting in the setting to change the salary.
+12. the necessary payments is not considered as debts in the first place those are first deductables.
+
+
+
+Dashboard:
+1. Only Balance, primart debts, secondary debts, and two graphs and calender should be there.
+
+
+Accounts section:
+1. when the app loads past 30 days sms's its not automatically showing in the pendings in the accounts. The pendings in the accounts is for uncategorised transactions. no other place unless here (Accounts) should show details regarding the transactions. 
+2. The major categories of user debts are EMI, loan app, loan from friend, thats it no other will be.
+3. For EMI the might've paid to other person not directly to the finance app, so its can't be detected through msgs so it will identified while categorising.
+4. Loan app debt is not like emi, it can be paid at a time or in installments user wish, but when a debt is registered, user should have options to clear it, either in installments or via one timepayments. here's where the system needs to act smart, it should calculate remaining amount in the amount after necessary payments and calculate how much can the user will pay per month in instalments to clear that, it can be variable. You can use gemini ai for this.
+5. Loan from friend, it should take contact and ask if its the same name as banking name, and the user should acknowledge, then the name of the friend is fetch in the categorised or uncategorised transactions. thus the loan is tracked, but to clear it the app should also act samrt that how much the user can pay this month.
+
+Calender section:
+1. If any EMI added which has past due date, it doesn't automatically mean that user didn't paid the EMI, its a question for him.
+2. 

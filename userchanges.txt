@@ -1,0 +1,254 @@
+User has no tutorial in onboarding
+
+UI is not matching with the design
+
+Redrafting user requirements
+    1. User doesn't need affordability check, because he already knows that whether he can afford the financial product or not, he just wants to track the loan and EMIs.
+    2. User needs to be able to add his liabilities with categorised UX and UI, so it will be easy to track the liabilities.
+    3. In accounts section, it shows bank acc and available balance only. but what user needs is including that he needs transactions categorised and pending transactions (liabilities) need to be made. like two switchable sections with numbering. all these goes in the Accounts section only.
+    4. User needs to see his balance savings, primary debts, secondary debts. in the dashboard where secondary debts only becomes as primary debts only if the primary debt is cleared.
+    5. In the accounts section, when i click on the bank account it should show the transactions of that particular bank account. and each transaction should be having options to categorise. like it should show category and with forward and back buttons and editable. 
+    6. Every transaction should be categorised, and based on that should be updated in the respective sections. Eg.: if i paid only 1500rs of debt but the system doesn't know the amount i paid should be deducted in the primary debt.
+        a. So each uncategorisable transaction should be asked by the system to the user, eg.: i paid 1500rs of debt, so the system should ask me what this 1500rs is for. Is it a transaction for a debt or savings or investment or anything. not by text entering but with buttons or cards. and each category should be having its own sub-categories. like for eg.: debt can be 
+            1. housing loan
+            2. personal loan
+            3. credit card debt
+            4. buy now pay later
+        b. categories are also first need to be user defined with buttons or cards, in the sense user should be able to add his own categories and sub-categories. but some initial categories should be there by default.
+    7. A calender section, where it will have year view of months and days view of month. It should show any liability and how many months it will last. like a colored strip going through the numbers of months. So each liability entry should ask details for all the representaion edits. And when i click on the month it should show the monthly view of debts and savings and other transactions.
+    8. Each debt or payments should be color coded based on the category. and represented in the calender section.
+    9. User's truth check is in the calender only especially year calender.
+    10. There should be graph section where user can see his debts, savings and investments in the form of graphs. and based on that should be able to make financial decisions.
+
+
+================================================================================
+SOLUTION ENGINEER DISCOVERY QUESTIONS
+(How to answer: put an [x] next to your choice, or type freely on "Answer:")
+================================================================================
+
+--- SECTION A: DESIGN & ONBOARDING ---
+
+Q1. Visual design reference ("UI is not matching with the design")
+    Why this matters: Before drawing wireframes, we need one shared visual target.
+    [ ] A. I have a specific Figma / screenshot / reference app I will share
+    [x] B. Clean dark fintech style (high-contrast cards, clear color strips)
+    [ ] C. Minimal light editorial style (soft surfaces, crisp typography)
+    [ ] D. Follow Material 3 Expressive with custom category colors
+    Answer: User friendly UI, with minimalistic Eye Comfort Design, Clear and clutter free.
+
+Q2. Onboarding tutorial style
+    Why this matters: Decides whether we build a quick deck or interactive coach marks.
+    [ ] A. 3–5 swipeable visual intro cards (skippable, replayable from Settings)
+    [ ] B. Step-by-step setup wizard (timezone -> categories -> first account -> first debt)
+    [ ] C. In-app spotlight tooltips pointing at real buttons on first visit
+    [x] D. Combination: short visual cards + guided first-debt setup
+    Answer: For each screen there should be a swipeable intro cards
+
+
+--- SECTION B: NAVIGATION & REMOVED FEATURES ---
+
+Q3. Affordability check & What-If calculator
+    Why this matters: Confirming what to drop keeps the UI uncluttered.
+    [ ] A. Remove BOTH Quick Affordability Check (Dashboard) and What-If (Forecast)
+    [x] B. Remove Quick Affordability Check only; keep What-If calculator
+    [ ] C. Replace Forecast screen entirely with Calendar + Graphs
+    Answer: 
+
+Q4. Bottom navigation tabs (pick 4 or 5 tabs in exact order)
+    Why this matters: Determines where every requirement lives and keeps navigation simple.
+    [x] A. Dashboard | Accounts | Calendar | Graphs | Settings
+    [ ] B. Dashboard | Accounts | Calendar | Graphs (Settings as top-right gear icon)
+    [ ] C. Dashboard | Accounts | Plan/Debts | Calendar | Graphs 
+    [ ] D. Other (write exact tab order below)
+    Answer: 
+
+
+--- SECTION C: PRIMARY vs. SECONDARY DEBT RULES ---
+
+Q5. How many debts can be "Primary" at the same time?
+    Why this matters: Directly drives Dashboard display and auto-promotion math.
+    [ ] A. Strictly ONE active Primary debt at a time (all others are Secondary)
+    [x] B. Multiple debts can be marked Primary simultaneously
+    [ ] C. Primary = a chosen group (e.g., all Housing/Personal loans); Secondary = rest
+    Answer: 
+
+Q6. When the Primary debt is cleared, which Secondary debt promotes to Primary?
+    Why this matters: Makes the promotion rule 100% deterministic with zero guesswork.
+    [ ] A. User-defined queue/priority order (drag or set rank #1, #2, #3...)
+    [ ] B. Smallest remaining balance first (Debt Snowball)
+    [ ] C. Highest interest rate first (Debt Avalanche)
+    [ ] D. Earliest end/due date first
+    [x] E. Prompt the user to pick the next Primary debt
+    Answer: Prompt when the primary debt is cleared to pick next primary debt. this should be in the dashboard only.
+
+Q7. Can you manually override or swap Primary <-> Secondary anytime?
+    Why this matters: Controls whether the promotion badge is locked or user-editable.
+    [x] A. Yes, I can manually promote/demote any debt anytime
+    [ ] B. No, strictly locked until the current Primary debt is cleared
+    Answer: Yes, I can manually promote/demote any debt anytime
+
+Q8. Does a Credit Card balance count as a Primary/Secondary debt too?
+    Why this matters: Prevents double-counting card spend vs. card EMIs.
+    [x] A. Yes, revolving card balance can be Primary or Secondary alongside loans/EMIs
+    [ ] B. Only card EMIs/BNPL/loans are Primary/Secondary; card bill is tracked separately
+    Answer: 
+
+
+--- SECTION D: ACCOUNTS & TWO SWITCHABLE SECTIONS ---
+
+Q9. Where should the two switchable sections ("Categorised" & "Pending Liabilities") with counts live?
+    Why this matters: Sets exact screen layout for Accounts vs. Account Detail.
+    [x] A. On the main Accounts screen (tabs with badge counts across all accounts)
+    [ ] B. Inside each individual Bank Account detail screen (scoped to that account)
+    [ ] C. Both: summary tabs on main Accounts AND scoped tabs inside each bank account
+    Answer: 
+
+Q10. What should the "forward and back buttons" on each transaction do?
+     Why this matters: Two different interactions are possible here — let's nail the right one.
+     [ ] A. Rapid triage: "< Prev" and "Next >" step through transactions to categorize one by one
+     [ ] B. Wizard stepper: "< Back" and "Next >" step through Category -> Sub-category -> Specific Debt
+     [ ] C. Horizontal swipe / arrows cycling directly between categories on that transaction row
+     [ ] D. Combination (explain below)
+     Answer: skip this one
+
+Q11. How should a "Pending Transaction (Liability)" work inside Accounts?
+     Why this matters: Connects expected EMIs to real bank debits cleanly.
+     [ ] A. Shows upcoming due EMIs with a one-tap "Mark Paid / Link Transaction" button
+     [x] B. Shows both overdue + upcoming due EMIs for this month (with count badge)
+     [ ] C. Allows choosing whether a payment is Full / Partial / Prepayment
+     Answer: never mark paid, it should be marked as paid only with the registered/categorised transactions. 
+
+
+--- SECTION E: CATEGORISATION, SUB-CATEGORIES & UNMATCHED PROMPTS ---
+
+Q12. What happens when a new/imported transaction cannot be auto-categorized (e.g., Rs. 1,500)?
+     Why this matters: Defines how non-intrusive vs. strict the prompt should be.
+     [ ] A. Add it to an "Uncategorised / Needs Review" queue with a count badge; ask on tap
+     [ ] B. Pop up the card-based picker immediately after importing/adding
+     [x] C. Ask on Dashboard banner + keep a dedicated review queue
+     Answer: Notifications also fine but it should be solved in the notifications, user should not be redirected to the app.
+
+Q13. When categorizing a Debt payment (e.g., Rs. 1,500 -> Debt -> Personal Loan), what is Step 3?
+     Why this matters: Ensures the Rs. 1,500 deducts from the RIGHT loan (e.g., Loan A vs. Loan B).
+     [x] A. Always show cards for specific active liabilities in that sub-category (e.g., "HDFC Personal Loan", "Bike EMI")
+     [ ] B. Auto-pick Primary debt if only one matches, else show cards
+     [ ] C. Allow leaving it at sub-category level (no specific loan linked) if desired
+     Answer: 
+
+Q14. If Rs. 1,500 is LESS or MORE than the expected EMI (say EMI is Rs. 3,000), how should it behave?
+     Why this matters: Prevents breaking remaining installment counts and calendar strips.
+     [ ] A. Deduct Rs. 1,500 as a partial payment; keep remaining Rs. 1,500 pending for that month
+     [ ] B. Ask via button cards: "Partial payment" vs. "Extra/Prepayment" vs. "Fee/Interest"
+     [ ] C. Simply deduct from the debt's remaining balance (no strict monthly installment link)
+     Answer: IF installments, then partial paymentremaining is overdue, ELSE partial payment of total and remaining is considered as debt only (often happens with borrows from friends or loan apps). 
+
+Q15. Should the app remember past choices for the same merchant/payee SMS?
+     Why this matters: Saves you from re-tapping the same cards every month.
+     [ ] A. Yes — pre-select/suggest the last category + debt used for that payee (I tap to confirm)
+     [x] B. Yes — auto-categorize silently after I confirm it once
+     [ ] C. No — always ask me fresh every time
+     Answer: 
+
+Q16. Default top-level categories & sub-categories to ship out of the box
+     Why this matters: Gives you a useful starting set before you customize.
+     Proposed starter set:
+       - Debt -> Housing Loan, Personal Loan, Credit Card Debt, Buy Now Pay Later, Vehicle Loan, Education Loan
+       - Savings -> Emergency Fund, General Savings, Fixed Deposit / RD
+       - Investments -> Mutual Funds / SIP, Stocks / Equity, PPF / EPF / NPS, Gold
+       - Living Expenses -> Rent, Food & Dining, Groceries, Utilities & Bills, Transport, Shopping, Health, Entertainment
+       - Income -> Salary, Freelance / Bonus, Refund / Cashback, Other
+       - Transfer -> Self Account Transfer, Card Bill Settlement
+     [x] A. Looks good as default (I'll add/edit my own later)
+     [ ] B. Edit/add/remove items below:
+     Answer: 
+
+Q17. What happens if you delete or edit a Category / Sub-category that already has transactions?
+     Why this matters: Protects historical truth in Calendar and Graphs.
+     [ ] A. Block hard delete; allow Archive (old transactions keep their label, hidden for new entries)
+     [x] B. Force me to pick a replacement category to move old transactions to
+     [ ] C. Allow renaming freely (updates label/color everywhere)
+     Answer: 
+
+
+--- SECTION F: CALENDAR SECTION (YOUR SOURCE OF TRUTH) ---
+
+Q18. Color-coding rule across Calendar & Graphs
+     Why this matters: Keeps the Year view readable instead of confusingly colored.
+     [ ] A. Color by TOP-LEVEL category (e.g., all Debts = one color, Savings = green, Investments = blue)
+     [ ] B. Color by SUB-CATEGORY (e.g., Housing Loan = indigo, Personal Loan = orange, CC = red, BNPL = purple)
+     [x] C. Color picked PER INDIVIDUAL liability/debt (inherits sub-category color by default, overridable)
+     Answer: user can pick a color when entry of a liability either its emi or loan taken by hand.
+
+Q19. Year View layout ("colored strip going through the number of months")
+     Why this matters: Since Year View is your truth check, layout clarity is critical.
+     [x] A. Gantt-style matrix: each liability is a row with a horizontal colored strip spanning Jan..Dec
+     [ ] B. 12-month grid (4x3 cards): each month card shows colored bars/chips for active debts
+     [ ] C. Both: toggle between Gantt Timeline and 12-Month Grid
+     Answer: 
+
+Q20. Status indicators on the Year View colored strips
+     Why this matters: Lets you verify paid vs. pending months at a glance.
+     [ ] A. Solid color = Upcoming/Pending, Striped/Faded = Paid, Red outline = Overdue
+     [ ] B. Plain solid colored strip only (keep it minimal); show status inside Month view
+     [ ] C. Checkmark dot inside paid months on the strip
+     Answer: 
+
+Q21. Month View (when you click a month from Year View)
+     Why this matters: Defines both the day grid and the summary breakdown.
+     [ ] A. Top: Day-by-day calendar grid with colored dots on due dates; Bottom: grouped summary (Debts, Savings, Investments, Other)
+     [ ] B. Summary cards first (Total Debt Paid/Due, Savings, Investments) + filterable list below
+     [x] C. Toggle between Day Grid and Summary List
+     Answer: 
+
+Q22. What fields should the Add/Edit Liability form ask for Calendar & Debt tracking?
+     Why this matters: Ensures every strip and badge has complete data from day one.
+     Check all you want included:
+     [ ] Name & Sub-category (Housing Loan, Personal Loan, etc.)
+     [ ] Primary or Secondary flag (or priority rank)
+     [ ] Start date / first EMI month
+     [ ] Tenure (number of months) OR End date
+     [ ] Monthly due day (1..31) & EMI amount
+     [ ] Total loan amount / current remaining balance
+     [ ] Interest rate (informational only)
+     [ ] Linked bank/card account
+     [ ] Strip color (default from category, editable) & short label for Year view
+     [ ] Notes
+     Answer: yes all, but its better if we upgrade it not like an application form.
+
+
+--- SECTION G: GRAPHS, SAVINGS & INVESTMENTS ---
+
+Q23. Which graphs matter most for your financial decisions? (check all you want)
+     [x] A. Debt Payoff Timeline (remaining debt dropping month-by-month across the year)
+     [x] B. Monthly Cash Allocation bar chart (Debts vs. Savings vs. Investments vs. Expenses)
+     [ ] C. Category / Sub-category breakdown Donut chart
+     [ ] D. Primary vs. Secondary Debt comparison bar
+     [X] E. Savings + Investments growth curve over time
+     [ ] F. Other chart ideas (write below):
+     Answer: 
+
+Q24. How should "Balance Savings" and "Investments" be calculated?
+     Why this matters: Keeps Dashboard, Calendar, and Graphs consistent.
+     [ ] A. Offline manual/categorised ledger only (sum of transactions/goals tagged Savings or Investments — zero live market prices)
+     [ ] B. Allow entering a manual "Current Value" snapshot on investments (like mutual fund value) separate from money invested
+     [ ] C. On Dashboard, "Balance Savings" = Total Liquid Cash in bank accounts (excluding debt)
+     [ ] D. On Dashboard, "Balance Savings" = Only money tagged/allocated to Savings category/goals
+     Answer: you decide
+
+
+--- SECTION H: EXISTING v1.0.0 SECURITY & DATA MIGRATION ---
+
+Q25. Keep all existing v1.0.0 security & import features unchanged?
+     (SQLCipher encryption, App Lock, FLAG_SECURE, Encrypted SAF Backup/Restore, Atomic Wipe, SMS inbox scan + manual paste, offline zero-INTERNET)
+     [x] A. Yes, keep all existing security & SMS features as-is
+     [ ] B. Change something (explain below):
+     Answer: app lock is not working properly currently.
+
+Q26. Existing local data migration strategy
+     Why this matters: Clean reset is faster if you haven't loaded real data yet.
+     [ ] A. No real data stored yet — clean v2.0 schema baseline is fine
+     [ ] B. I already entered real data — preserve it with a Room v1 -> v2 migration
+     Answer: take real data of past one month from the transaction mesgs and test on that
+
+Q27. Anything else you want to clarify or add before we draw wireframes?
+     Answer: 

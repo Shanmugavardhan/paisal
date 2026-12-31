@@ -55,3 +55,16 @@ These items cannot be validated purely in Markdown and execute immediately as **
 | Product / Owner | Shanmugavardhan | ☑ GO  ☐ NO-GO | 2026-12-30 |
 | Android / Lead Dev | Core R&D v2.0 Review | ☑ GO  ☐ NO-GO | 2026-12-30 |
 | QA / Security Owner | Core R&D v2.0 Review | ☑ GO  ☐ NO-GO | 2026-12-30 |
+
+---
+
+## 5. Active Build Freeze — Core R&D v3.0 Revision (`2026-12-31`)
+
+> [!IMPORTANT]
+> **BUILD FROZEN:** Following `userchanges1.txt`, application source changes are **paused** until the wireframes and 5 open decisions in **[13-V3-WIREFRAMES-AND-SPEC.md](13-V3-WIREFRAMES-AND-SPEC.md)** are approved.
+
+| Gate | Status | Notes |
+| :--- | :---: | :--- |
+| `v1.0.0` Core Baseline (`c368bc5`) | **★ Shipped & Verified** | 91/91 JVM + 18/18 `SM-S731B` PASS |
+| `v2.0` UI Iteration (`dce69d9`) | **Installed Locally (Unpushed)** | 99/99 JVM + 18/18 `SM-S731B` PASS (`directInboxDebug` running on device) |
+| **`v3.0` Wireframes & R&D Revision** | **★ BUILD FROZEN — Pending Review** | See [13-V3-WIREFRAMES-AND-SPEC.md](13-V3-WIREFRAMES-AND-SPEC.md) (Section 9) |
